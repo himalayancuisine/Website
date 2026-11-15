@@ -4,7 +4,7 @@ import { after } from 'next/server';
 import { run } from '@/lib/action';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdmin } from '@/lib/auth';
-import { sendEmail, isEmail, emailEnabled } from '@/lib/email';
+import { sendEmail, isEmail, emailEnabled, sendToRestaurant } from '@/lib/email';
 import { customerOrderEmail, adminOrderEmail } from '@/lib/orderEmail';
 import { digits } from '@/lib/format';
 import { siteUrl } from '@/lib/site';
@@ -94,9 +94,8 @@ export async function placeOrder(payload) {
         if (!emailEnabled()) return;
         const site = siteUrl();
         // Two emails per order: the restaurant gets the details, the customer gets the confirmation and tracking link.
-        const restaurantTo = settings.email || process.env.GMAIL_USER;
         const a = adminOrderEmail({ order: full, rows: priced.rows, settings, site });
-        await sendEmail({ to: restaurantTo, subject: a.subject, html: a.html, replyTo: email });
+        await sendToRestaurant(settings, { subject: a.subject, html: a.html, replyTo: email });
         if (email) {
           const c = customerOrderEmail({ order: full, rows: priced.rows, settings, trackUrl: site ? `${site}/order/${order.id}` : '' });
           await sendEmail({ to: email, subject: c.subject, html: c.html, replyTo: settings.email });

@@ -140,6 +140,9 @@ export async function saveSettings(a, b) {
       accepting_orders: on(fd, 'accepting_orders'), reservations_enabled: on(fd, 'reservations_enabled'), catering_enabled: on(fd, 'catering_enabled'),
     };
     // 3D food on the home page. Older databases without the v6 column simply skip it.
+    const alerts = t(fd, 'alerts', 400).split(/[\s,;]+/).filter(Boolean);
+    for (const v of alerts) if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(v)) throw new Error(`"${v}" is not a valid email address.`);
+    if (alerts.length > 5) throw new Error('You can add up to 5 alert email addresses.');
     let foods = [];
     try { foods = JSON.parse(String(fd.get('hero3d_items') || '[]')); } catch { throw new Error('Could not read the food images. Please try again.'); }
     foods = (Array.isArray(foods) ? foods : []).filter((u) => /^https?:\/\//.test(String(u))).slice(0, 12).map(String);
@@ -148,6 +151,7 @@ export async function saveSettings(a, b) {
       bg: ['auto', 'video', 'photo', 'plain'].includes(t(fd, 'hero_bg')) ? t(fd, 'hero_bg') : 'auto',
       shape: t(fd, 'hero3d_shape') === 'round' ? 'round' : 'cutout',
       layer: on(fd, 'hero3d_layer'), layer_url: url('hero3d_layer_url') || null,
+      alerts: alerts.join(', '), // alert email addresses live here so no database change is needed
     };
     let r = await sb.from('settings').update({ ...row, hero3d }).eq('id', 1);
     if (r.error?.code === '42703') r = await sb.from('settings').update(row).eq('id', 1);

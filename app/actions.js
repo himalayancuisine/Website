@@ -3,7 +3,7 @@ import { run } from '@/lib/action';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { getSettings } from '@/lib/settings';
-import { sendEmail, esc } from '@/lib/email';
+import { sendEmail, sendToRestaurant, esc } from '@/lib/email';
 import { todayISO, nowHHMM, timeSlots, timeLabel, dateLong, closedDays } from '@/lib/format';
 
 const clean = (v, n = 200) => String(v ?? '').trim().slice(0, n);
@@ -21,7 +21,7 @@ export async function submitContact(a, b) {
     const { error } = await createAdminClient().from('messages').insert({ kind: 'contact', name, email, phone: phone || null, message });
     if (error) throw new Error('We could not send your message. Please call us instead.');
     const s = await getSettings();
-    await sendEmail({ to: s.email, subject: `Website message from ${name}`, html: row('Name', name) + row('Email', email) + row('Phone', phone) + row('Message', message) });
+    await sendToRestaurant(s, { subject: `Website message from ${name}`, html: row('Name', name) + row('Email', email) + row('Phone', phone) + row('Message', message) });
     return { ok: true, message: 'Thank you. We have your message and will reply soon.' };
   });
 }
@@ -41,7 +41,7 @@ export async function submitCatering(a, b) {
     if (message.length < 5) throw new Error('Please tell us a little about the event and what you would like.');
     const { error } = await createAdminClient().from('messages').insert({ kind: 'catering', name, email: email || null, phone, event_date: date, guests, message });
     if (error) throw new Error('We could not send your request. Please call us instead.');
-    await sendEmail({ to: s.email, subject: `Catering request from ${name}`, html: row('Name', name) + row('Phone', phone) + row('Email', email) + row('Date', dateLong(date)) + row('Guests', String(guests)) + row('Details', message) });
+    await sendToRestaurant(s, { subject: `Catering request from ${name}`, html: row('Name', name) + row('Phone', phone) + row('Email', email) + row('Date', dateLong(date)) + row('Guests', String(guests)) + row('Details', message) });
     return { ok: true, message: 'Thank you. We will call you within one business day with a quote.' };
   });
 }
@@ -62,7 +62,7 @@ export async function submitFeedback(a, b) {
     const { error } = await createAdminClient().from('feedback').insert({ rating, name: name || null, email: email || null, message: full });
     if (error) throw new Error('We could not save your feedback. Please call us.');
     const s = await getSettings();
-    await sendEmail({ to: s.email, subject: `New feedback: ${rating}/5`, html: row('Overall', `${rating} of 5`) + row('Visit', visit) + row('Ratings', areas) + row('Would come back', again) + row('From', name || 'Anonymous') + row('Email', email) + row('Message', message) });
+    await sendToRestaurant(s, { subject: `New feedback: ${rating}/5`, html: row('Overall', `${rating} of 5`) + row('Visit', visit) + row('Ratings', areas) + row('Would come back', again) + row('From', name || 'Anonymous') + row('Email', email) + row('Message', message) });
     return { ok: true, message: 'Thank you for your feedback.' };
   });
 }
@@ -77,7 +77,7 @@ export async function submitBuffetFeedback(a, b) {
     const { error } = await createAdminClient().from('buffet_feedback').insert({ rating, name: name || null, email: email || null, message: message || null });
     if (error) throw new Error('We could not save your feedback right now. Please tell a team member.');
     const s = await getSettings();
-    await sendEmail({ to: s.email, subject: `Buffet feedback: ${rating}/5`, html: row('Rating', `${rating} of 5`) + row('From', name || 'Anonymous') + row('Email', email) + row('Message', message) });
+    await sendToRestaurant(s, { subject: `Buffet feedback: ${rating}/5`, html: row('Rating', `${rating} of 5`) + row('From', name || 'Anonymous') + row('Email', email) + row('Message', message) });
     return { ok: true, message: 'Thank you! Your feedback goes straight to our kitchen team.' };
   });
 }
@@ -112,7 +112,7 @@ export async function submitReservation(a, b) {
 
     const summary = `${dateLong(date)} at ${timeLabel(time)} for ${size} ${size === 1 ? 'guest' : 'guests'}`;
     await Promise.all([
-      sendEmail({ to: s.email, subject: `New ${kind} reservation #${r.ref}`, html: row('Name', name) + row('Phone', phone) + row('Email', email) + row('When', summary) + row('Event', eventType) + row('Notes', notes) }),
+      sendToRestaurant(s, { subject: `New ${kind} reservation #${r.ref}`, html: row('Name', name) + row('Phone', phone) + row('Email', email) + row('When', summary) + row('Event', eventType) + row('Notes', notes) }),
       sendEmail({ to: email, subject: `We received your reservation request (#${r.ref})`, html: `<p>Hi ${esc(name)},</p><p>We received your request for <b>${esc(summary)}</b>. We will confirm by phone or email shortly. Your table is not held until we confirm.</p><p>${esc(s.business_name)}<br>${esc(s.phone)}</p>` }),
     ]);
     return { ok: true, message: `Request #${r.ref} received for ${summary}. We will confirm by phone or email shortly.` };

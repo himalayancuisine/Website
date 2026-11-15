@@ -64,7 +64,8 @@ export default async function AdminSettings() {
             <div className="field"><label htmlFor="business_name">Business name</label><input id="business_name" name="business_name" defaultValue={s.business_name} /></div>
             <div className="field"><label htmlFor="phone">Phone</label><input id="phone" name="phone" defaultValue={s.phone} /></div>
           </div>
-          <div className="field"><label htmlFor="email">Email (order, reservation and message alerts go here)</label><input id="email" name="email" type="email" defaultValue={s.email} /></div>
+          <div className="field"><label htmlFor="email">Email shown on the website</label><input id="email" name="email" type="email" defaultValue={s.email} /></div>
+          <div className="field"><label htmlFor="alerts">Send alerts to</label><input id="alerts" name="alerts" maxLength={400} defaultValue={s.hero3d?.alerts || ''} placeholder="kitchen@gmail.com, owner@gmail.com" /><p className="hint">New orders, reservations, messages and feedback are emailed to these addresses (up to 5, separated by commas). Leave empty to use the email above. Use a real inbox here: an address that only forwards to the Gmail the website sends from will not show the email.</p></div>
           <div className="field"><label htmlFor="address">Address</label><textarea id="address" name="address" rows={2} defaultValue={s.address} /></div>
           <div className="field"><label htmlFor="hours">Hours shown on the website</label><textarea id="hours" name="hours" rows={3} defaultValue={s.hours} /></div>
           <div className="grid2">
