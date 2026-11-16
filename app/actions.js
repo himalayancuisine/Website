@@ -9,7 +9,7 @@ import { todayISO, nowHHMM, timeSlots, timeLabel, dateLong, closedDays } from '@
 const clean = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const okEmail = (e) => /^\S+@\S+\.\S+$/.test(e);
 const isBot = (fd) => !!clean(fd.get('website')); // hidden honeypot field
-const row = (k, v) => (v ? `<p><b>${k}:</b> ${esc(v)}</p>` : '');
+const row = (k, v) => (v ? `<p class="e-t" style="font-size:15px;line-height:1.6;margin:0 0 10px;color:#2b1810;"><b>${k}:</b> ${esc(v).replace(/\n/g, '<br>')}</p>` : '');
 
 export async function submitContact(a, b) {
   return run(a, b, async (fd) => {

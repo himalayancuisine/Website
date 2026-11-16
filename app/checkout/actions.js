@@ -47,7 +47,10 @@ export async function placeOrder(payload) {
     if (email && !isEmail(email)) return { error: 'That email address does not look right.' };
 
     const db = createAdminClient();
-    const { data: settings } = await db.from('settings').select('accepting_orders, tax_rate, email, business_name, address, phone').eq('id', 1).single();
+    // hero3d holds the "Send alerts to" addresses. Databases without that column fall back to the basic fields.
+    const COLS = 'accepting_orders, tax_rate, email, business_name, address, phone, hours';
+    let { data: settings, error: sErr } = await db.from('settings').select(`${COLS}, hero3d`).eq('id', 1).single();
+    if (sErr) ({ data: settings } = await db.from('settings').select(COLS).eq('id', 1).single());
     if (!settings?.accepting_orders) return { error: 'We are not taking online orders right now. Please call us.' };
 
     const priced = priceLines(await loadMenu(db, p?.items), p?.items);
@@ -65,7 +68,7 @@ export async function placeOrder(payload) {
 
     const { data: order, error } = await db.from('orders')
       .insert({ customer_name: name, phone, email, notes, pickup_time: pickup, subtotal: priced.subtotal, discount, tax, total, promo_code: promo })
-      .select('id, order_number').single();
+      .select('id, order_number, created_at').single();
     if (error) return { error: 'Something went wrong saving your order. Please try again or call us.' };
 
     const { error: e2 } = await db.from('order_items').insert(priced.rows.map((r) => ({ ...r, order_id: order.id })));
