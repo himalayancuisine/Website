@@ -23,7 +23,7 @@ export default async function Confirmation({ params }) {
   return (
     <div className="wrap section" style={{ maxWidth: 680 }}>
       <ClearCart />
-      {!['completed', 'cancelled'].includes(o.status) && <AutoRefresh seconds={20} />}
+      {!['completed', 'cancelled'].includes(o.status) && <AutoRefresh seconds={20} stopAfter={180} />}
       <h1>Thank you, {o.customer_name.split(' ')[0]}. We have your order.</h1>
       <p style={{ margin: '1rem 0' }}>Order <b>#{o.order_number}</b> &nbsp;<span className={`status ${o.status}`}>{STATUS_LABEL[o.status]}</span></p>
       {o.status === 'cancelled' ? (
@@ -36,7 +36,7 @@ export default async function Confirmation({ params }) {
           })}
         </ol>
       )}
-      {!['completed', 'cancelled'].includes(o.status) && <p className="muted" style={{ marginTop: '.6rem' }}>This page updates by itself. Keep it open, or come back to this link any time.</p>}
+      {!['completed', 'cancelled'].includes(o.status) && <p className="muted" style={{ marginTop: '.6rem' }}>This page updates by itself for the next few hours. Keep it open, or come back to this link any time.</p>}
       <p>Pickup: <b>{o.pickup_time}</b> at {s.address.replace('\n', ', ')}. Pay when you collect.</p>
       <ul className="lines" style={{ marginTop: '1.5rem' }}>
         {o.order_items.map((i, k) => (

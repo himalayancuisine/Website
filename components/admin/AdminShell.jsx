@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Icon from '../Icon';
 import SignOut from '../SignOut';
+import ActivityPing from './ActivityPing';
 
 const NAV = [
   ['Overview', [['/admin', 'Dashboard', 'grid'], ['/admin/orders', 'Orders', 'bag'], ['/admin/reservations', 'Reservations', 'calendar'], ['/admin/messages', 'Inbox', 'inbox']]],
@@ -21,6 +22,7 @@ export default function AdminShell({ email, badges = {}, children }) {
 
   return (
     <div className="adm">
+      <ActivityPing />
       {open && <div className="drawer-ov" onClick={() => setOpen(false)} />}
       <aside className={`adm-side${open ? ' open' : ''}`} aria-label="Admin navigation">
         <Link href="/admin" className="adm-brand"><b>Himalayan</b><span>Admin</span></Link>
@@ -40,7 +42,7 @@ export default function AdminShell({ email, badges = {}, children }) {
             <b className="adm-title">{current}</b>
           </div>
           <div className="row" style={{ gap: '1rem' }}>
-            <Link href="/" target="_blank" className="adm-link"><Icon name="external" size={17} /><span>View website</span></Link>
+            <Link href="/" target="_blank" rel="noopener noreferrer" className="adm-link"><Icon name="external" size={17} /><span>View website</span></Link>
             <span className="adm-user">{email}</span>
             <Link href="/admin/settings#password" className="adm-link"><span>Password</span></Link>
             <SignOut className="adm-link adm-out" />

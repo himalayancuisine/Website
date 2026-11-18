@@ -7,6 +7,7 @@ import { getAdmin } from '@/lib/auth';
 import { parseRange, fetchOrders } from '@/lib/range';
 import { summarize, change } from '@/lib/stats';
 import { money, when, STATUS_LABEL } from '@/lib/format';
+import { emailEnabled } from '@/lib/email';
 
 const hourLabel = (h) => `${((h + 11) % 12) + 1} ${h < 12 ? 'AM' : 'PM'}`;
 const dateLabel = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -32,6 +33,10 @@ export default async function Dashboard({ searchParams }) {
     count('messages', 'handled', false),
     count('feedback', 'resolved', false),
   ]);
+  // Email problems in the last 7 days (needs update_v8.sql; before that nothing is shown).
+  const week = new Date(Date.now() - 7 * 86400000).toISOString();
+  const fails = await sb.from('orders').select('id', { count: 'exact', head: true }).gte('created_at', week).or('email_restaurant.eq.failed,email_customer.eq.failed');
+  const failed = fails.error ? 0 : fails.count || 0;
   const S = summarize(cur, r.days), P = summarize(prev, []);
   const maxQty = Math.max(...S.top.map((t) => t.qty), 1);
   const peak = Math.max(...S.hours.map((h) => h.orders), 1);
@@ -47,6 +52,8 @@ export default async function Dashboard({ searchParams }) {
         <a className="btn sm line" href={`/admin/export?from=${r.from}&to=${r.to}`}>Download orders (CSV)</a>
       </div>
       <RangePicker r={r} />
+      {!emailEnabled() && <div className="error" role="alert"><b>Email is not set up.</b> Orders still appear here, but no alert or confirmation emails are sent. Add GMAIL_USER and GMAIL_APP_PASSWORD in Vercel, then redeploy.</div>}
+      {failed > 0 && <div className="error" role="alert"><b>{failed} {failed === 1 ? 'order' : 'orders'} in the last 7 days had an email that could not be sent.</b> Open <Link href="/admin/orders">Orders</Link>: orders marked in red need a phone call to the customer. If this keeps happening, check the Gmail app password in Vercel.</div>}
 
       <div className="todo">
         <Link href="/admin/orders" className="todo-item"><b>{openOrders}</b><span>Open orders</span></Link>

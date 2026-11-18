@@ -8,25 +8,11 @@ import Thumb from './Thumb';
 import { placeOrder, checkPromo } from '@/app/checkout/actions';
 import { money, timeLabel } from '@/lib/format';
 import { fillSaved, saveDetails, clearSaved } from '@/lib/saved';
-
-const WEEKDAY = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-function centralNow() {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()).map((p) => [p.type, p.value]));
-  return { day: WEEKDAY[parts.weekday], hhmm: `${parts.hour === '24' ? '00' : parts.hour}:${parts.minute}` };
-}
-function slotsFor(open, close, after) {
-  const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-  const out = [];
-  for (let m = toMin(open); m <= toMin(close) - 15; m += 15) {
-    const t = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-    if (!after || m >= toMin(after) + 15) out.push(t);
-  }
-  return out;
-}
+import { centralNow, orderingState, closedMessage } from '@/lib/hours';
 
 // Guest checkout only: details, pickup time, then an order summary with the promo code and totals.
-export default function CheckoutForm({ taxRate, accepting, phoneShown, hours, openTime, closeTime, closedDays }) {
-  const { items, setQty, subtotal, ready, blocked } = useCart();
+export default function CheckoutForm({ taxRate, accepting, phoneShown, hours, openTime, closeTime, closedDays, closedDates = '' }) {
+  const { items, setQty, reprice, subtotal, ready, blocked } = useCart();
   const [error, setError] = useState(null);
   const [pending, start] = useTransition();
   const [code, setCode] = useState('');
@@ -37,15 +23,14 @@ export default function CheckoutForm({ taxRate, accepting, phoneShown, hours, op
   const [clock, setClock] = useState(null);
   const [remember, setRemember] = useState(false);
 
-  useEffect(() => { setClock(centralNow()); }, []);
+  // Re-read the clock every minute so pickup times and "closed" stay right while the page is open.
+  useEffect(() => { setClock(centralNow()); const t = setInterval(() => setClock(centralNow()), 60000); return () => clearInterval(t); }, []);
   // Only details this guest chose to save on our site are filled in. No browser history is suggested.
   useEffect(() => { if (ready && items.length) setRemember(fillSaved({ name: 'name', phone: 'phone', email: 'email' })); }, [ready, items.length > 0]);
-  const openNow = clock ? !closedDays.includes(clock.day) && clock.hhmm >= openTime && clock.hhmm < closeTime : true;
-  const slots = useMemo(() => {
-    if (!clock) return [];
-    if (closedDays.includes(clock.day)) return [];
-    return slotsFor(openTime, closeTime, clock.hhmm >= openTime ? clock.hhmm : null);
-  }, [clock, openTime, closeTime, closedDays]);
+  // Same rules as the server: no orders on closed days, holidays or after the last order time; before opening, "when we open".
+  const st = useMemo(() => (clock ? orderingState({ open: openTime, close: closeTime, closedDays, closedDates, now: clock }) : { mode: 'open', slots: [], openLabel: '' }), [clock, openTime, closeTime, closedDays, closedDates]);
+  const slots = st.slots;
+  const openNow = st.mode === 'open';
   useEffect(() => { if (slot && !slots.includes(slot)) setSlot(''); }, [slots, slot]);
 
   const lines = items.map((i) => ({ itemId: i.itemId, option: i.option, spice: i.spice, addons: (i.addons || []).map((a) => a.label), note: i.note, qty: i.qty, name: i.name }));
@@ -73,9 +58,10 @@ export default function CheckoutForm({ taxRate, accepting, phoneShown, hours, op
     start(async () => {
       const res = await placeOrder({
         name: f.get('name'), phone: f.get('phone'), email: f.get('email'), notes: f.get('notes'),
-        pickup: when === 'later' ? `At ${timeLabel(slot)}` : 'ASAP', code: promo?.code || '', items: lines,
+        pickup: when === 'later' ? slot : 'asap', code: promo?.code || '', items: lines, expected: subtotal,
       });
-      if (res?.error) setError(res.error);
+      if (res?.prices) { reprice(res.prices); setPromo(null); }
+      if (res?.error) { setError(res.error); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     });
   }
 
@@ -85,7 +71,7 @@ export default function CheckoutForm({ taxRate, accepting, phoneShown, hours, op
       <h1>Your cart is empty</h1><p style={{ margin: '1rem auto 1.5rem' }}>Add a few dishes from the menu and come back to check out.</p><Link className="btn rust" href="/menu">Browse the menu</Link>
     </div>
   );
-  const can = accepting && !blocked;
+  const can = accepting && !blocked && st.mode !== 'closed';
 
   return (
     <div className="wrap co">
@@ -96,7 +82,8 @@ export default function CheckoutForm({ taxRate, accepting, phoneShown, hours, op
         <form id="checkout-form" onSubmit={submit}>
           {blocked && <div className="error" role="alert">You cannot place an order as admin.</div>}
           {!accepting && <div className="error" role="alert">Online ordering is paused right now. Please call {phoneShown}.</div>}
-          {!openNow && <div className="notice-box" role="status"><b>We are closed right now.</b> Hours: <span className="pre">{hours}</span> You can still order and we will prepare it when we open.</div>}
+          {accepting && st.mode === 'closed' && <div className="error" role="alert">{closedMessage(st, phoneShown)}</div>}
+          {st.mode === 'before' && <div className="notice-box" role="status"><b>We open at {st.openLabel} today.</b> You can order now for pickup when we open, or choose a later time.</div>}
           {error && <div className="error" role="alert">{error}</div>}
 
           <section className="co-card">
@@ -113,7 +100,7 @@ export default function CheckoutForm({ taxRate, accepting, phoneShown, hours, op
           <section className="co-card">
             <h2><span className="step">2</span>Pickup time</h2>
             <div className="radio-cards" role="radiogroup" aria-label="Pickup time">
-              <label className="radio-card"><input type="radio" name="when" checked={when === 'asap'} onChange={() => setWhen('asap')} /><span><b>{openNow ? 'As soon as possible' : 'When we open'}</b><small>{openNow ? 'Usually ready in about 20 minutes' : 'First thing after opening'}</small></span></label>
+              <label className="radio-card"><input type="radio" name="when" checked={when === 'asap'} onChange={() => setWhen('asap')} /><span><b>{openNow ? 'As soon as possible' : 'When we open'}</b><small>{openNow ? 'Usually ready in about 20 minutes' : `Ready from ${st.openLabel}`}</small></span></label>
               <label className={`radio-card${slots.length ? '' : ' off'}`}><input type="radio" name="when" disabled={!slots.length} checked={when === 'later'} onChange={() => setWhen('later')} /><span><b>Choose a time</b><small>{slots.length ? 'Pick up later today' : 'No more times today'}</small></span></label>
             </div>
             {when === 'later' && slots.length > 0 && (
@@ -168,7 +155,7 @@ export default function CheckoutForm({ taxRate, accepting, phoneShown, hours, op
             <div className="grand"><span>Total</span><span>{money(total)}</span></div>
           </div>
           <button form="checkout-form" className="btn gold block" style={{ marginTop: '1.25rem' }} disabled={pending || !can}>{pending ? 'Placing your order...' : `Place order \u00b7 ${money(total)}`}</button>
-          <p className="hint" style={{ textAlign: 'center', marginTop: '.75rem' }}>Pay at the restaurant when you pick up.</p>
+          <p className="hint" style={{ textAlign: 'center', marginTop: '.75rem' }}>Pay at the restaurant when you pick up. See our <Link href="/privacy">Privacy Policy</Link>.</p>
         </aside>
       </div>
     </div>

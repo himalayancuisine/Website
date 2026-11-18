@@ -3,6 +3,7 @@ import HeroVideo from '@/components/HeroVideo';
 import HeroScene from '@/components/HeroScene';
 import { DEFAULT_LAYER } from '@/lib/scene';
 import { restaurantLd, ldScript } from '@/lib/schema';
+import { oneLine } from '@/lib/site';
 import FogReveal from '@/components/FogReveal';
 import DishCard from '@/components/DishCard';
 import GalleryGrid from '@/components/GalleryGrid';
@@ -19,7 +20,11 @@ import { createClient } from '@/lib/supabase/server';
 import { getSettings } from '@/lib/settings';
 import { telHref, timeSlots, todayISO, addDays, stars } from '@/lib/format';
 
-export const metadata = { alternates: { canonical: '/' }, openGraph: { type: 'website', url: '/', siteName: 'Himalayan Nepalese & Indian Cuisine', locale: 'en_US', title: 'Himalayan Nepalese & Indian Cuisine | Restaurant in San Marcos, TX', description: 'Nepali and Indian restaurant at 115 Wonder World Drive, San Marcos, TX. Momos, curries, biryani and fresh tandoor naan. Eat in or order online for pickup.', images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Himalayan Nepalese & Indian Cuisine, San Marcos, TX' }] } };
+export async function generateMetadata() {
+  const s = await getSettings();
+  const description = `Nepali and Indian restaurant at ${oneLine(s.address)}. Momos, curries, biryani and fresh tandoor naan. Eat in or order online for pickup.`;
+  return { alternates: { canonical: '/' }, description, openGraph: { type: 'website', url: '/', siteName: 'Himalayan Nepalese & Indian Cuisine', locale: 'en_US', title: 'Himalayan Nepalese & Indian Cuisine | Restaurant in San Marcos, TX', description, images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Himalayan Nepalese & Indian Cuisine, San Marcos, TX' }] } };
+}
 
 export default async function Home() {
   const sb = await createClient();

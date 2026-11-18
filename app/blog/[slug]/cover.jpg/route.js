@@ -22,16 +22,23 @@ function card(title) {
   );
 }
 
-export async function GET(_req, { params }) {
+export async function GET(req, { params }) {
   const { slug } = await params;
   let post = null;
-  try { ({ data: post } = await createPublicClient().from('posts').select('title,cover_url').eq('slug', slug).maybeSingle()); } catch {}
-  const title = post?.title || 'Himalayan Nepalese & Indian Cuisine';
+  try { ({ data: post } = await createPublicClient().from('posts').select('title,cover_url,updated_at,published_at').eq('slug', slug).maybeSingle()); } catch {}
+  // Only real articles get a picture, so made-up addresses cannot make the server draw images.
+  if (!post) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'public, s-maxage=600' } });
+  // ?v= is the article's last edit time (set by the article page). Any other value is sent to the right address,
+  // which the CDN has cached, instead of resizing the photo again.
+  const v = new URL(req.url).searchParams.get('v');
+  const want = String(post.updated_at || post.published_at || '').slice(0, 19);
+  if (v !== null && v !== want) return Response.redirect(new URL(`/blog/${encodeURIComponent(slug)}/cover.jpg${want ? `?v=${encodeURIComponent(want)}` : ''}`, req.url), 301);
+  const title = post.title || 'Himalayan Nepalese & Indian Cuisine';
 
   if (post?.cover_url && /^https?:\/\//.test(post.cover_url)) {
     try {
       const r = await fetch(post.cover_url, { signal: AbortSignal.timeout(8000) });
-      if (r.ok) {
+      if (r.ok && Number(r.headers.get('content-length') || 0) < 20 * 1024 * 1024) {
         const sharp = (await import('sharp')).default;
         const jpg = await sharp(Buffer.from(await r.arrayBuffer())).rotate().resize(1200, 630, { fit: 'cover', position: 'attention' }).flatten({ background: '#2b1810' }).jpeg({ quality: 78, mozjpeg: true }).toBuffer();
         return new Response(jpg, { headers: { 'Content-Type': 'image/jpeg', ...HEAD } });

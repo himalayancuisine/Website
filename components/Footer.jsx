@@ -36,7 +36,7 @@ export default async function Footer() {
           <p><Link href="/review">Leave a review</Link></p>
         </div>
         <div className="legal">
-          <span>&copy; {new Date().getFullYear()} {s.business_name}. All rights reserved.</span>
+          <span>&copy; {new Date().getFullYear()} {s.business_name}. All rights reserved. &middot; <Link href="/privacy">Privacy Policy</Link></span>
         </div>
       </div>
     </footer>

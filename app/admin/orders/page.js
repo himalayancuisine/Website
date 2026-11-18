@@ -4,7 +4,8 @@ import LineDetails from '@/components/LineDetails';
 import RangePicker from '@/components/admin/RangePicker';
 import { requireAdmin } from '@/lib/auth';
 import { parseRange, fetchOrders } from '@/lib/range';
-import { setStatus } from '../actions';
+import DeleteButton from '@/components/admin/DeleteButton';
+import { setStatus, deleteOrder } from '../actions';
 import { money, when, telHref, digits, STATUSES, STATUS_LABEL } from '@/lib/format';
 
 const NEXT = { new: 'preparing', preparing: 'ready', ready: 'completed' };
@@ -52,6 +53,8 @@ export default async function Orders({ searchParams }) {
             <li key={k}><div>{i.qty} x <b>{i.name}</b><LineDetails line={i} /></div><span>{money(i.qty * i.unit_price)}</span></li>
           ))}</ul>
           {o.notes && <p className="note">Note: {o.notes}</p>}
+          {o.email_customer === 'failed' && <p className="error" style={{ margin: '.5rem 0' }}>The confirmation email did not reach this customer. Please call them on <a href={telHref(o.phone)}>{o.phone}</a> to confirm the order and pickup time.</p>}
+          {o.email_restaurant === 'failed' && <p className="muted" style={{ margin: '.25rem 0' }}>The alert email for this order could not be sent.</p>}
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <span>
               {money(o.subtotal)}{Number(o.discount) > 0 && <> &minus; <b>{o.promo_code}</b> {money(o.discount)}</>} + tax {money(o.tax)} = <b>{money(o.total)}</b> <span className="muted">(pay at pickup)</span>
@@ -64,6 +67,7 @@ export default async function Orders({ searchParams }) {
               {o.status !== 'cancelled' && o.status !== 'completed' && (
                 <form action={setStatus}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="cancelled" /><button className="btn sm line">Cancel</button></form>
               )}
+              {o.status === 'cancelled' && <DeleteButton action={deleteOrder} id={o.id} confirmText={`Delete order #${o.order_number} for good? Use this for spam or test orders. This cannot be undone.`} />}
             </div>
           </div>
         </div>

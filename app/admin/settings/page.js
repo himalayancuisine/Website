@@ -5,14 +5,17 @@ import { requireAdmin } from '@/lib/auth';
 import { getSettings } from '@/lib/settings';
 import { closedDays } from '@/lib/format';
 import PasswordForm from '@/components/PasswordForm';
-import { saveSettings } from '../actions';
+import ConfirmButton from '@/components/admin/ConfirmButton';
+import { saveSettings, cleanUploads, deleteOldRecords } from '../actions';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const H = { fontSize: '1.4rem', margin: '2.25rem 0 1rem' };
 
 export default async function AdminSettings() {
-  await requireAdmin();
+  const { sb } = await requireAdmin();
   const s = await getSettings();
+  const priv = await sb.from('private_settings').select('alert_emails').eq('id', 1).maybeSingle();
+  const alerts = priv.error ? (s.hero3d?.alerts || '') : (priv.data?.alert_emails || '');
   const closed = closedDays(s.closed_days);
   return (
     <>
@@ -65,7 +68,7 @@ export default async function AdminSettings() {
             <div className="field"><label htmlFor="phone">Phone</label><input id="phone" name="phone" defaultValue={s.phone} /></div>
           </div>
           <div className="field"><label htmlFor="email">Email shown on the website</label><input id="email" name="email" type="email" defaultValue={s.email} /></div>
-          <div className="field"><label htmlFor="alerts">Send alerts to</label><input id="alerts" name="alerts" maxLength={400} defaultValue={s.hero3d?.alerts || ''} placeholder="kitchen@gmail.com, owner@gmail.com" /><p className="hint">New orders, reservations, messages and feedback are emailed to these addresses (up to 5, separated by commas). Leave empty to use the email above. Use a real inbox here: an address that only forwards to the Gmail the website sends from will not show the email.</p></div>
+          <div className="field"><label htmlFor="alerts">Send alerts to</label><input id="alerts" name="alerts" maxLength={400} defaultValue={alerts} placeholder="kitchen@gmail.com, owner@gmail.com" /><p className="hint">New orders, reservations, messages and feedback are emailed to these addresses (up to 5, separated by commas). Leave empty to use the email above. Use a real inbox here: an address that only forwards to the Gmail the website sends from will not show the email.</p></div>
           <div className="field"><label htmlFor="address">Address</label><textarea id="address" name="address" rows={2} defaultValue={s.address} /></div>
           <div className="field"><label htmlFor="hours">Hours shown on the website</label><textarea id="hours" name="hours" rows={3} defaultValue={s.hours} /></div>
           <div className="grid2">
@@ -91,6 +94,13 @@ export default async function AdminSettings() {
         </div>
       </ActionForm>
       <div className="panel" id="password" style={{ maxWidth: 700, marginTop: '2.5rem' }}><PasswordForm heading="Change your password" /></div>
+      <div className="panel" style={{ maxWidth: 700, marginTop: '2.5rem' }}>
+        <h2 style={{ fontSize: '1.5rem', marginBottom: '.5rem' }}>Maintenance</h2>
+        <p className="muted">Unused files: photos and videos you replaced or removed still take up storage. This removes the ones no page uses any more (files added in the last 24 hours are always kept).</p>
+        <ConfirmButton action={cleanUploads} label="Remove unused photos and videos" confirmText="Remove every uploaded photo and video that the website no longer uses? This cannot be undone." />
+        <p className="muted">Old records: the Privacy Policy says orders and reservations are kept for 4 years and messages and feedback for 2 years. Press this about once a year.</p>
+        <ConfirmButton action={deleteOldRecords} label="Delete records past their keep time" confirmText="Delete orders and reservations older than 4 years, and messages and feedback older than 2 years? This cannot be undone." />
+      </div>
     </>
   );
 }

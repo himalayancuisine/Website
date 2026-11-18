@@ -25,7 +25,9 @@ export default function MediaUpload({ name, initial, label, bucket = 'site', kin
   const [url, setUrl] = useState(initial || '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
-  const accept = kind === 'video' ? 'video/mp4,video/webm' : kind === 'image' ? 'image/*' : 'image/*,video/mp4,video/webm';
+  // SVG is not accepted: it can carry scripts. Storage also refuses any other file type (update_v8.sql).
+  const IMG = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
+  const accept = kind === 'video' ? 'video/mp4,video/webm' : kind === 'image' ? IMG : `${IMG},video/mp4,video/webm`;
   const isVideo = /\.(mp4|webm)(\?|$)/i.test(url);
 
   async function pick(e) {
@@ -33,12 +35,13 @@ export default function MediaUpload({ name, initial, label, bucket = 'site', kin
     if (!f) return;
     setErr(null);
     const vid = /^video\/(mp4|webm)$/.test(f.type);
-    if (!vid && !f.type.startsWith('image/')) return setErr('Please choose a photo, or an MP4 / WebM video.');
+    if (!vid && !/^image\/(jpeg|png|webp|gif|avif|heic|heif)$/.test(f.type)) return setErr('Please choose a JPEG, PNG or WebP photo, or an MP4 / WebM video.');
     if (kind === 'video' && !vid) return setErr('Please choose an MP4 or WebM video.');
     if (kind === 'image' && vid) return setErr('Please choose a photo.');
     if (f.size > 50 * 1024 * 1024) return setErr('That file is over 50 MB. Compress it first.');
     setBusy(true);
     const body = vid ? f : await shrink(f, keepAlpha ? 2200 : 1600, keepAlpha);
+    if (/heic|heif/.test(body.type)) { setBusy(false); return setErr('This browser cannot convert that iPhone photo. Please choose a JPEG or PNG, or upload it from Safari.'); }
     const ext = vid ? (f.type === 'video/webm' ? 'webm' : 'mp4') : body.type === 'image/jpeg' ? 'jpg' : body.type === 'image/webp' ? 'webp' : (f.type.split('/')[1] || 'jpg').replace('+xml', '');
     const path = `${vid ? 'video' : 'img'}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const sb = createClient();

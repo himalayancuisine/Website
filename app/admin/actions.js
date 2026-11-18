@@ -1,18 +1,19 @@
 'use server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { run } from '@/lib/action';
 import { requireAdmin } from '@/lib/auth';
-import { sendEmail, esc } from '@/lib/email';
+import { sendEmail, esc, isEmail } from '@/lib/email';
 import { getSettings } from '@/lib/settings';
 import { PLATFORMS } from '@/lib/socials';
 import { STATUSES, RES_STATUSES, BUFFET_GROUPS, buffetGroupFor, slugify, dateLong, timeLabel } from '@/lib/format';
 
 // Every action returns { ok } or { error }. Nothing here throws to the page, so a typo or a
 // database hiccup shows a message next to the form instead of crashing the site.
-const done = () => revalidatePath('/', 'layout');
+const done = () => { revalidateTag('settings'); revalidatePath('/', 'layout'); };
 const t = (fd, k, n = 2000) => String(fd.get(k) ?? '').trim().slice(0, n);
 const on = (fd, k) => fd.get(k) === 'on';
-const must = (r, msg) => { if (r.error) throw new Error(msg || r.error.message); return r; };
+// Database errors are logged for the developer; the dashboard shows a plain message.
+const must = (r, msg) => { if (r.error) { console.error('[admin db]', r.error.message); throw new Error(msg || 'Could not save that. Please try again.'); } return r; };
 
 // "Chicken | 14.99" per line -> [{label, price}]
 function parseOptions(text) {
@@ -151,8 +152,14 @@ export async function saveSettings(a, b) {
       bg: ['auto', 'video', 'photo', 'plain'].includes(t(fd, 'hero_bg')) ? t(fd, 'hero_bg') : 'auto',
       shape: t(fd, 'hero3d_shape') === 'round' ? 'round' : 'cutout',
       layer: on(fd, 'hero3d_layer'), layer_url: url('hero3d_layer_url') || null,
-      alerts: alerts.join(', '), // alert email addresses live here so no database change is needed
     };
+    // Alert addresses are private (only admins can read them). Before update_v8.sql they stay in the old place.
+    const priv = await sb.from('private_settings').upsert({ id: 1, alert_emails: alerts.join(', ') });
+    if (priv.error) hero3d.alerts = alerts.join(', ');
+    else {
+      const { data: cur } = await sb.from('settings').select('hero3d').eq('id', 1).maybeSingle();
+      if (cur?.hero3d?.alerts !== undefined) hero3d.alerts = undefined; // removed from the public settings
+    }
     let r = await sb.from('settings').update({ ...row, hero3d }).eq('id', 1);
     if (r.error?.code === '42703') r = await sb.from('settings').update(row).eq('id', 1);
     must(r);
@@ -209,7 +216,9 @@ export async function savePost(a, b) {
     if (!title) throw new Error('Please enter a title.');
     if (!body) throw new Error('Please write the article text.');
     const published = on(fd, 'published'), id = t(fd, 'id');
-    const row = { title, excerpt: t(fd, 'excerpt', 300) || null, body, cover_url: t(fd, 'cover_url', 600) || null, published };
+    const cover = t(fd, 'cover_url', 600);
+    if (cover && !/^https:\/\//i.test(cover)) throw new Error('The cover photo link must start with https://');
+    const row = { title, excerpt: t(fd, 'excerpt', 300) || null, body, cover_url: cover || null, published };
     if (published) row.published_at = t(fd, 'published_at') || new Date().toISOString();
     // Fields added in the v5 database update. Older databases simply skip them.
     const extra = { show_on_home: on(fd, 'show_on_home'), seo_title: t(fd, 'seo_title', 70) || null, seo_description: t(fd, 'seo_description', 170) || null, cover_alt: t(fd, 'cover_alt', 160) || null, updated_at: new Date().toISOString() };
@@ -265,7 +274,7 @@ async function reorder(sb, table, scope, id, dir) {
   let q = sb.from(table).select('id').order('sort_order').order('name');
   if (scope) q = q.eq(scope[0], scope[1]);
   const { data, error } = await q;
-  if (error) throw new Error(error.message);
+  if (error) { console.error('[admin db]', error.message); throw new Error('Could not reorder. Please try again.'); }
   const ids = data.map((r) => r.id);
   const i = ids.indexOf(id), j = i + (dir === 'up' ? -1 : 1);
   if (i < 0 || j < 0 || j >= ids.length) return;
@@ -340,12 +349,12 @@ export async function saveReservation(a, b) {
     if (!(size >= 1 && size <= 500)) throw new Error('Guests must be between 1 and 500.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Please choose a date.');
     if (!/^\d{2}:\d{2}$/.test(time)) throw new Error('Please choose a time.');
-    if (email && !/^\S+@\S+\.\S+$/.test(email)) throw new Error('That email address does not look right.');
+    if (email && !isEmail(email)) throw new Error('That email address does not look right.');
     const status = RES_STATUSES.includes(t(fd, 'status')) ? t(fd, 'status') : 'confirmed';
     const row = { kind: t(fd, 'kind') === 'event' ? 'event' : 'table', name, phone, email: email || null, party_size: size, res_date: date, res_time: time, event_type: t(fd, 'event_type', 40) || null, notes: t(fd, 'notes', 500) || null, status };
     const id = t(fd, 'id');
     const { data: r, error } = id ? await sb.from('reservations').update(row).eq('id', id).select('*').single() : await sb.from('reservations').insert(row).select('*').single();
-    if (error) throw new Error(error.message);
+    if (error) { console.error('[admin db]', error.message); throw new Error('Could not save the reservation. Please try again.'); }
     if (on(fd, 'notify') && email) {
       const s = await getSettings();
       const when = `${dateLong(date)} at ${timeLabel(time)}`;
@@ -444,9 +453,80 @@ export async function saveUpsell(a, b) {
     const { sb } = await requireAdmin();
     const ids = [...new Set(fd.getAll('upsell').map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x)))].slice(0, 40);
     const off = await sb.from('menu_items').update({ upsell: false }).eq('upsell', true);
-    if (off.error) throw new Error(off.error.code === '42703' ? 'Run supabase/update_v7.sql in the Supabase SQL editor first.' : off.error.message);
+    if (off.error) { console.error('[admin db]', off.error.message); throw new Error(off.error.code === '42703' ? 'Run supabase/update_v7.sql in the Supabase SQL editor first.' : 'Could not save. Please try again.'); }
     if (ids.length) must(await sb.from('menu_items').update({ upsell: true }).in('id', ids));
     done();
     return { ok: true, message: ids.length ? `${ids.length} ${ids.length === 1 ? 'dish is' : 'dishes are'} offered at checkout.` : 'Checkout suggestions are off for everyone. Dishes with their own pairings still show.' };
+  });
+}
+
+// ---------- removing spam and old records ----------
+const del = (table, path, a, b) => run(a, b, async (fd) => {
+  const { sb } = await requireAdmin();
+  const id = t(fd, 'id');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Nothing to delete.');
+  must(await sb.from(table).delete().eq('id', id), table === 'orders' || table === 'reservations' ? 'Could not delete. Run supabase/update_v8.sql in Supabase first.' : undefined);
+  revalidatePath(path, 'layout');
+  return { ok: true };
+});
+export async function deleteOrder(a, b) { return del('orders', '/admin', a, b); }
+export async function deleteReservation(a, b) { return del('reservations', '/admin', a, b); }
+export async function deleteMessage(a, b) { return del('messages', '/admin', a, b); }
+export async function deleteFeedback(a, b) { return del('feedback', '/admin', a, b); }
+
+// Deletes customer records past the time we keep them: orders and reservations after 4 years
+// (Texas asks businesses to keep sales records at least 4 years), messages and feedback after 2 years.
+export async function deleteOldRecords(a, b) {
+  return run(a, b, async () => {
+    const { sb } = await requireAdmin();
+    const ago = (y) => { const d = new Date(); d.setFullYear(d.getFullYear() - y); return d.toISOString(); };
+    const counts = {};
+    for (const [table, years] of [['orders', 4], ['reservations', 4], ['messages', 2], ['feedback', 2], ['buffet_feedback', 2]]) {
+      const r = await sb.from(table).delete({ count: 'exact' }).lt('created_at', ago(years));
+      if (r.error) { console.error('[cleanup]', table, r.error.message); throw new Error('Could not delete old records. Run supabase/update_v8.sql in Supabase first.'); }
+      counts[table] = r.count || 0;
+    }
+    revalidatePath('/admin', 'layout');
+    const n = Object.values(counts).reduce((x, y) => x + y, 0);
+    return { ok: true, message: n ? `Deleted ${counts.orders} orders, ${counts.reservations} reservations, ${counts.messages} messages and ${counts.feedback + counts.buffet_feedback} feedback notes.` : 'Nothing old enough to delete.' };
+  });
+}
+
+// Photos and videos that are no longer used anywhere on the site are removed from storage.
+// Files uploaded in the last 24 hours are always kept (they may belong to a form that is still open).
+export async function cleanUploads(a, b) {
+  return run(a, b, async () => {
+    const { sb } = await requireAdmin();
+    const [st, items, gallery, posts, buffet] = await Promise.all([
+      sb.from('settings').select('*').eq('id', 1).maybeSingle(),
+      sb.from('menu_items').select('image_url'),
+      sb.from('gallery_items').select('url'),
+      sb.from('posts').select('cover_url, body'),
+      sb.from('buffet_items').select('*'),
+    ]);
+    for (const r of [st, items, gallery, posts]) if (r.error) { console.error('[cleanup]', r.error.message); throw new Error('Could not check which files are in use. Nothing was deleted.'); }
+    const used = JSON.stringify([st.data, items.data, gallery.data, posts.data, buffet.data || []]);
+    const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+    let removed = 0;
+    for (const bucket of ['site', 'menu']) {
+      const unused = [];
+      for (let offset = 0; offset < 20000; offset += 1000) {
+        const { data, error } = await sb.storage.from(bucket).list('', { limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } });
+        if (error) { console.error('[cleanup]', bucket, error.message); throw new Error('Could not read the list of uploaded files. Nothing was deleted.'); }
+        for (const f of data || []) {
+          if (!f.id) continue; // a folder
+          const made = Date.parse(f.created_at || f.updated_at || '') || Date.now();
+          if (made > dayAgo || used.includes(f.name)) continue;
+          unused.push(f.name);
+        }
+        if (!data || data.length < 1000) break;
+      }
+      for (let i = 0; i < unused.length; i += 100) {
+        const { error } = await sb.storage.from(bucket).remove(unused.slice(i, i + 100));
+        if (error) { console.error('[cleanup]', bucket, error.message); throw new Error('Some files could not be removed. Please try again.'); }
+        removed += Math.min(100, unused.length - i);
+      }
+    }
+    return { ok: true, message: removed ? `Removed ${removed} unused ${removed === 1 ? 'file' : 'files'}.` : 'No unused files found.' };
   });
 }

@@ -2,7 +2,13 @@ import { getAdmin } from '@/lib/auth';
 import { parseRange, fetchOrders } from '@/lib/range';
 import { when } from '@/lib/format';
 
-const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+// Text a customer typed could start with = + - or @, which Excel and Google Sheets would run as a formula.
+// Such cells get a leading apostrophe so they always open as plain text.
+const cell = (v) => {
+  let t = String(v ?? '');
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(t)) t = `'${t}`;
+  return `"${t.replace(/"/g, '""')}"`;
+};
 
 // Orders in a date range as a spreadsheet file. Only administrators can download it.
 export async function GET(request) {

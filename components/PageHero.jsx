@@ -1,4 +1,5 @@
 import { siteUrl } from '@/lib/site';
+import { ldScript } from '@/lib/schema';
 import Link from 'next/link';
 
 // Banner for inner pages, with visible breadcrumbs and BreadcrumbList schema for search engines.
@@ -11,7 +12,7 @@ export default function PageHero({ title, sub, crumbs = [] }) {
   };
   return (
     <header className="page-hero">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldScript(ld)} />
       <div className="wrap">
         <nav className="crumbs" aria-label="Breadcrumb">
           {trail.map((t, i) => (

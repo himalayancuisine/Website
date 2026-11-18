@@ -6,7 +6,8 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
 import { getSession } from '@/lib/auth';
-import { siteUrl } from '@/lib/site';
+import { siteUrl, oneLine } from '@/lib/site';
+import { getSettings } from '@/lib/settings';
 import { siteLd, ldScript } from '@/lib/schema';
 
 const display = Cormorant_Garamond({ weight: ['500', '600', '700'], subsets: ['latin'], variable: '--font-display', display: 'swap' });
@@ -14,10 +15,9 @@ const body = Figtree({ subsets: ['latin'], variable: '--font-body', display: 'sw
 
 const site = siteUrl();
 
-export const metadata = {
+const base = {
   metadataBase: new URL(site),
   title: { default: 'Himalayan Nepalese & Indian Cuisine | Restaurant in San Marcos, TX', template: '%s | Himalayan San Marcos' },
-  description: 'Nepali and Indian restaurant at 115 Wonder World Drive, San Marcos, TX. Momos, curries, biryani and fresh tandoor naan. Eat in or order online for pickup.',
   applicationName: 'Himalayan Nepalese & Indian Cuisine',
   keywords: ['Nepalese restaurant San Marcos', 'Indian restaurant San Marcos TX', 'momos', 'Indian buffet San Marcos', 'biryani', 'tikka masala', 'Himalayan food'],
   openGraph: { type: 'website', siteName: 'Himalayan Nepalese & Indian Cuisine', locale: 'en_US' },
@@ -25,6 +25,12 @@ export const metadata = {
   formatDetection: { telephone: true, address: true, email: true },
   twitter: { card: 'summary_large_image' },
 };
+
+// The address in the description always matches Dashboard > Settings.
+export async function generateMetadata() {
+  const s = await getSettings();
+  return { ...base, description: `Nepali and Indian restaurant at ${oneLine(s.address)}. Momos, curries, biryani and fresh tandoor naan. Eat in or order online for pickup.` };
+}
 
 export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#2b1810', colorScheme: 'light' };
 

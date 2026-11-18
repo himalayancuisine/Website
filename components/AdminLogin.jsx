@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 
@@ -8,6 +8,13 @@ export default function AdminLogin() {
   const router = useRouter();
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
+  // Shown once after the dashboard signed itself out because nobody used it for a day.
+  useEffect(() => {
+    if (/(?:^|; )adm_out=1/.test(document.cookie)) {
+      setErr('You were signed out after 24 hours without activity. Please sign in again.');
+      document.cookie = 'adm_out=; Max-Age=0; path=/';
+    }
+  }, []);
 
   async function submit(e) {
     e.preventDefault();

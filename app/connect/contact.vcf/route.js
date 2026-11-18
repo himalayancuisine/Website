@@ -97,7 +97,8 @@ export async function GET(req) {
     headers: {
       'Content-Type': 'text/vcard; charset=utf-8',
       'Content-Disposition': `${q.get('dl') === '1' ? 'attachment' : 'inline'}; filename="himalayan-contact.vcf"`,
-      'Cache-Control': 'no-store, no-transform',
+      // Cached for an hour by Vercel's CDN, so repeated taps do not rebuild the card and re-download the photo.
+      'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400, no-transform',
     },
   });
 }

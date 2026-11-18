@@ -2,6 +2,7 @@ import PageHero from '@/components/PageHero';
 import PostCard from '@/components/PostCard';
 import { createClient } from '@/lib/supabase/server';
 import { site, abs, SITE_NAME } from '@/lib/blog';
+import { ldScript } from '@/lib/schema';
 
 const DESC = 'Stories, recipes and news from Himalayan Nepalese & Indian Cuisine in San Marcos, TX: momos, curries, ingredients and what is happening in our kitchen.';
 export const metadata = {
@@ -24,7 +25,7 @@ export default async function Blog() {
   };
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldScript(ld)} />
       <PageHero title="Blog" sub="Stories, recipes and news from our kitchen." />
       <section className="section">
         <div className="wrap">

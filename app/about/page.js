@@ -3,18 +3,20 @@ import PageHero from '@/components/PageHero';
 import Icon from '@/components/Icon';
 import InfoList, { MapEmbed, directionsUrl } from '@/components/InfoList';
 import { getSettings } from '@/lib/settings';
-import { pageMeta } from '@/lib/site';
+import { pageMeta, oneLine } from '@/lib/site';
 import { restaurantLd, webPageLd, ldScript } from '@/lib/schema';
 import { telHref } from '@/lib/format';
 
-const DESC = 'About Himalayan Nepalese & Indian Cuisine: a family-run Nepali and Indian restaurant at 115 Wonder World Drive, San Marcos, TX. Our story, our food, hours and location.';
-export const metadata = pageMeta({ title: 'About Us', description: DESC, path: '/about' });
+const desc = (s) => `About Himalayan Nepalese & Indian Cuisine: a Nepali and Indian restaurant at ${oneLine(s.address)}. Our story, our food, hours and location.`;
+export async function generateMetadata() {
+  return pageMeta({ title: 'About Us', description: desc(await getSettings()), path: '/about' });
+}
 
 export default async function About() {
   const s = await getSettings();
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={ldScript([webPageLd({ type: 'AboutPage', name: 'About Us', description: DESC, path: '/about' }), restaurantLd(s)])} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldScript([webPageLd({ type: 'AboutPage', name: 'About Us', description: desc(s), path: '/about' }), restaurantLd(s)])} />
       <PageHero title="About Us" sub="Nepali and Indian cooking, made fresh every day in San Marcos, Texas." />
       <section className="section">
         <div className="wrap split" style={{ alignItems: 'center' }}>

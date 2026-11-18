@@ -6,6 +6,7 @@ import ShareLinks from '@/components/ShareLinks';
 import { createClient } from '@/lib/supabase/server';
 import { dateLong } from '@/lib/format';
 import { site, abs, description, headings, faqs, readingMinutes, wordCount, SITE_NAME } from '@/lib/blog';
+import { ldScript } from '@/lib/schema';
 
 async function load(slug) {
   const sb = await createClient();
@@ -70,7 +71,7 @@ export default async function Post({ params }) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldScript(ld)} />
       <article className="art">
         <header className="art-head wrap">
           <nav className="crumbs dark" aria-label="Breadcrumb"><Link href="/">Home</Link> / <Link href="/blog">Blog</Link> / <span aria-current="page">{p.title}</span></nav>

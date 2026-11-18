@@ -145,7 +145,7 @@ export default async function AdminBuffet({ searchParams }) {
           {feedback.map((f) => (
             <div className="order" key={f.id} style={{ opacity: f.is_read ? .65 : 1 }}>
               <div className="order-top"><b>{f.name || 'Anonymous'} <span className="stars">{stars(f.rating)}</span></b><span className="muted">{when(f.created_at)}</span></div>
-              {f.email && <div className="muted"><a href={`mailto:${f.email}`}>{f.email}</a></div>}
+              {f.email && <div className="muted"><a href={`mailto:${encodeURIComponent(f.email)}`}>{f.email}</a></div>}
               {f.message ? <p style={{ margin: '.5rem 0 .75rem', whiteSpace: 'pre-wrap' }}>{f.message}</p> : <p className="muted" style={{ margin: '.5rem 0 .75rem' }}>No comment, rating only.</p>}
               <div className="row">
                 <form action={setBuffetFeedbackRead}><input type="hidden" name="id" value={f.id} /><input type="hidden" name="read" value={String(f.is_read)} /><button className="btn sm line">{f.is_read ? 'Mark as new' : 'Mark as read'}</button></form>

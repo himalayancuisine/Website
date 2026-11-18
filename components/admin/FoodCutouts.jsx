@@ -33,7 +33,7 @@ export default function FoodCutouts({ initial = [] }) {
     const sb = createClient();
     const added = [];
     for (const f of files) {
-      if (!f.type.startsWith('image/')) { setErr('Only images can be added here.'); continue; }
+      if (!/^image\/(png|webp|jpeg)$/.test(f.type)) { setErr('Please use PNG, WebP or JPEG images.'); continue; }
       if (f.size > 20 * 1024 * 1024) { setErr(`${f.name} is over 20 MB.`); continue; }
       const body = await prepare(f);
       const ext = body.type === 'image/webp' ? 'webp' : body.type === 'image/png' ? 'png' : (f.type.split('/')[1] || 'png');
