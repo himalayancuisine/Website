@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A white receipt with a gold bar, on the rust background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M38,28h32v52l-4,-3l-4,3l-4,-3l-4,3l-4,-3l-4,3l-4,-3l-4,3z" />
+    <path android:fillColor="#FFD21A" android:pathData="M43,36h22v5h-22z" />
+    <path android:fillColor="#2B1810" android:pathData="M43,47h22v3h-22zM43,55h22v3h-22zM43,63h14v3h-14z" />
+</vector>
