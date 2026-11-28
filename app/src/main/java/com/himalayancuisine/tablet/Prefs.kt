@@ -8,8 +8,8 @@ class Prefs(context: Context) {
     private val p: SharedPreferences = context.getSharedPreferences("himalayan", Context.MODE_PRIVATE)
 
     var siteUrl: String
-        get() = p.getString("site", DEFAULT_SITE)!!.trim().trimEnd('/')
-        set(v) = p.edit().putString("site", v.trim().trimEnd('/')).apply()
+        get() = siteAddress(p.getString("site", DEFAULT_SITE)!!)
+        set(v) = p.edit().putString("site", siteAddress(v)).apply()
     var printKey: String
         get() = p.getString("key", "")!!.trim()
         set(v) = p.edit().putString("key", v.trim()).apply()
@@ -63,5 +63,16 @@ class Prefs(context: Context) {
 
     val ready: Boolean get() = printKey.length >= 24 && siteUrl.startsWith("https://")
 
-    companion object { const val DEFAULT_SITE = "https://himalayancuisinesmtx.com" }
+    companion object {
+        const val DEFAULT_SITE = "https://www.himalayancuisinesmtx.com"
+
+        /**
+         * The website sends the address without "www" on to the one with it, and Android drops the
+         * printing key on such a move. So the old address, also when already saved, means the new one.
+         */
+        fun siteAddress(typed: String): String {
+            val s = typed.trim().trimEnd('/')
+            return if (s.equals("https://himalayancuisinesmtx.com", ignoreCase = true)) DEFAULT_SITE else s
+        }
+    }
 }

@@ -14,6 +14,7 @@ class Api(private val prefs: Prefs) {
             connectTimeout = 10000
             readTimeout = 15000
             useCaches = false
+            instanceFollowRedirects = false // a followed redirect loses the printing key; say so instead
             setRequestProperty("Authorization", "Bearer ${prefs.printKey}")
             setRequestProperty("Accept", "application/json")
             setRequestProperty("User-Agent", "HimalayanOrders/1.0 (Android)")
@@ -21,6 +22,11 @@ class Api(private val prefs: Prefs) {
 
     private fun read(c: HttpURLConnection): JSONObject {
         val code = c.responseCode
+        if (code in 300..399) {
+            val to = c.getHeaderField("Location")?.let { runCatching { URL(c.url, it) }.getOrNull() }
+            throw ApiError(if (to == null) "The website address has moved. Check it in Printer settings"
+                else "The website address has moved. Enter ${to.protocol}://${to.authority} in Printer settings")
+        }
         val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
         val json = try { JSONObject(text) } catch (e: Exception) { JSONObject() }
         if (code !in 200..299) throw ApiError(json.optString("error").ifBlank { "Website answered $code" })

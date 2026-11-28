@@ -2,9 +2,3 @@
 build/
 app/build/
 local.properties
-
-# Signing key and passwords: never commit these
-*.jks
-*.keystore
-keystore.properties
-.kotlin/

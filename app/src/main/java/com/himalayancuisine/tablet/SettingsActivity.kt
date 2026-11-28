@@ -112,7 +112,13 @@ class SettingsActivity : Activity() {
             if (!save()) return@button
             statusLine.text = "Checking..."
             Thread {
-                val msg = try { val q = Api(p).queue(); "Connected. ${q.optJSONArray("jobs")?.length() ?: 0} tickets waiting." }
+                val msg = try {
+                    val q = Api(p).queue()
+                    val a = q.optJSONObject("alerts")
+                    "Connected. Tickets to print: ${q.optJSONArray("jobs")?.length() ?: 0}. " +
+                        "New orders waiting: ${a?.optJSONArray("orders")?.length() ?: 0}. " +
+                        "Reservation requests waiting: ${a?.optJSONArray("reservations")?.length() ?: 0}."
+                }
                 catch (e: Exception) { "Not connected: ${e.message}" }
                 runOnUiThread { statusLine.text = msg }
             }.start()
@@ -127,6 +133,6 @@ class SettingsActivity : Activity() {
             } catch (e: Exception) { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
         }
         button("Back to the dashboard") { finish() }
-        col.addView(TextView(this).apply { text = "Himalayan Orders 1.2"; gravity = Gravity.CENTER; setTextColor(Color.GRAY); setPadding(0, dp(18), 0, 0) })
+        col.addView(TextView(this).apply { text = "Himalayan Orders 1.3"; gravity = Gravity.CENTER; setTextColor(Color.GRAY); setPadding(0, dp(18), 0, 0) })
     }
 }
