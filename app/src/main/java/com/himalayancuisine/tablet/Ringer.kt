@@ -14,7 +14,7 @@ object Ringer {
     @Volatile var ringing = false
         private set
     private var player: MediaPlayer? = null
-    private val pattern = longArrayOf(0, 700, 300, 700, 1300)
+    private val pattern = longArrayOf(0, 500, 250, 500, 950) // two buzzes with each of the chime's phrases
 
     val alarm: AudioAttributes by lazy {
         AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()

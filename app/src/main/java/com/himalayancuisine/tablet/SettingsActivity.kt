@@ -133,6 +133,6 @@ class SettingsActivity : Activity() {
             } catch (e: Exception) { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
         }
         button("Back to the dashboard") { finish() }
-        col.addView(TextView(this).apply { text = "Himalayan Orders 1.3"; gravity = Gravity.CENTER; setTextColor(Color.GRAY); setPadding(0, dp(18), 0, 0) })
+        col.addView(TextView(this).apply { text = "Himalayan Orders 1.5"; gravity = Gravity.CENTER; setTextColor(Color.GRAY); setPadding(0, dp(18), 0, 0) })
     }
 }

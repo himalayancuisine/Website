@@ -34,6 +34,9 @@ class PrintService : Service() {
     private var offlineSince = 0L
     private var lastOfflineSound = 0L
 
+    /** Last sound about a printer problem (0 = no problem). */
+    private var lastProblemSound = 0L
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -198,7 +201,9 @@ class PrintService : Service() {
             try { api.printed(type, id); printedAt.remove(id) } catch (_: Exception) { /* told again on the next check */ }
         }
         Alerts.problem(this, problem)
-        if (problem != null && p.sound) Alerts.buzz(this, 1)
+        // Sound when a problem starts, then only every few minutes: the message stays on screen meanwhile.
+        if (problem == null) lastProblemSound = 0L
+        else if (p.sound && now - lastProblemSound >= PROBLEM_SOUND_EVERY) { Alerts.buzz(this, 1); lastProblemSound = now }
         setStatus(when {
             problem != null -> "Printer problem: check the printer"
             printed > 0 && unchecked -> "Printed $printed, but the printer sends no status: paper check is off"
@@ -208,6 +213,7 @@ class PrintService : Service() {
     }
 
     companion object {
+        private const val PROBLEM_SOUND_EVERY = 5 * 60_000L
         const val ACTION_STATUS = "com.himalayancuisine.tablet.STATUS"
         const val ACTION_SILENCE = "com.himalayancuisine.tablet.SILENCE"
         fun start(ctx: Context) {

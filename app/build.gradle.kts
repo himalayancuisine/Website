@@ -16,8 +16,8 @@ android {
         applicationId = "com.himalayancuisine.tablet"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 6
+        versionName = "1.5"
     }
 
     signingConfigs {
