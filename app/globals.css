@@ -1066,3 +1066,6 @@ fieldset.req > legend::after { content: ' *'; color: #c0392b; font-weight: 700; 
 .dish-opts li span { font-weight: 500; color: var(--muted); margin-left: .2rem; }
 .dish-opts li.hit { background: var(--gold); border-color: var(--gold); color: var(--espresso); }
 .dish-opts li.hit span { color: var(--espresso); }
+
+/* Short notice at the bottom of the screen, e.g. after "Print again". */
+.toast { position: fixed; left: 50%; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 1000; width: max-content; max-width: calc(100vw - 2rem); margin: 0; border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.2); font-weight: 700; cursor: pointer; }

@@ -545,7 +545,7 @@ async function reprint(table, a, b) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Nothing to print.');
     must(await sb.from(table).update({ reprint: true }).eq('id', id), 'Run supabase/update_v9.sql in Supabase first.');
     revalidatePath('/admin', 'layout');
-    return { ok: true, message: 'Sent to the printer. It prints within a few seconds if the tablet app is running.' };
+    return { ok: true, message: 'Sent to the tablet to print.' };
   });
 }
 export async function reprintOrder(a, b) { return reprint('orders', a, b); }
