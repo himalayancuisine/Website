@@ -3,7 +3,8 @@ import AutoRefresh from '@/components/AutoRefresh';
 import ReservationEditor from '@/components/admin/ReservationForm';
 import { requireAdmin } from '@/lib/auth';
 import DeleteButton from '@/components/admin/DeleteButton';
-import { setReservationStatus, deleteReservation } from '../actions';
+import ConfirmButton from '@/components/admin/ConfirmButton';
+import { setReservationStatus, deleteReservation, reprintReservation } from '../actions';
 import { dateLong, timeLabel, telHref, todayISO, RES_STATUSES, RES_LABEL } from '@/lib/format';
 
 const NEXT = { pending: [['confirmed', 'Confirm'], ['declined', 'Decline']], confirmed: [['completed', 'Mark completed'], ['cancelled', 'Cancel']] };
@@ -40,6 +41,7 @@ export default async function AdminReservations({ searchParams }) {
           <div className="muted"><a href={telHref(r.phone)}>{r.phone}</a>{r.email && <> &nbsp; <a href={`mailto:${encodeURIComponent(r.email)}`}>{r.email}</a></>}</div>
           {r.notes && <p className="note" style={{ marginTop: '.5rem' }}>Note: {r.notes}</p>}
           <div className="row" style={{ margin: '.75rem 0 .25rem' }}>
+            {r.status === 'confirmed' && <ConfirmButton action={reprintReservation} id={r.id} label="Print again" inline />}
             {(NEXT[r.status] || []).map(([to, label]) => (
               <form action={setReservationStatus} key={to}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value={to} />
                 <button className={`btn sm ${to === 'confirmed' || to === 'completed' ? '' : 'line'}`}>{label}</button></form>

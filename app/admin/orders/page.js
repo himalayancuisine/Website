@@ -5,7 +5,8 @@ import RangePicker from '@/components/admin/RangePicker';
 import { requireAdmin } from '@/lib/auth';
 import { parseRange, fetchOrders } from '@/lib/range';
 import DeleteButton from '@/components/admin/DeleteButton';
-import { setStatus, deleteOrder } from '../actions';
+import ConfirmButton from '@/components/admin/ConfirmButton';
+import { setStatus, deleteOrder, reprintOrder } from '../actions';
 import { money, when, telHref, digits, STATUSES, STATUS_LABEL } from '@/lib/format';
 
 const NEXT = { new: 'preparing', preparing: 'ready', ready: 'completed' };
@@ -67,6 +68,7 @@ export default async function Orders({ searchParams }) {
               {o.status !== 'cancelled' && o.status !== 'completed' && (
                 <form action={setStatus}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="cancelled" /><button className="btn sm line">Cancel</button></form>
               )}
+              {o.status !== 'cancelled' && <ConfirmButton action={reprintOrder} id={o.id} label="Print again" inline />}
               {o.status === 'cancelled' && <DeleteButton action={deleteOrder} id={o.id} confirmText={`Delete order #${o.order_number} for good? Use this for spam or test orders. This cannot be undone.`} />}
             </div>
           </div>

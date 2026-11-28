@@ -245,7 +245,10 @@ export async function setReservationStatus(a, b) {
     const { sb } = await requireAdmin();
     const status = t(fd, 'status');
     if (!RES_STATUSES.includes(status)) throw new Error('Unknown status.');
-    const { data: r, error } = await sb.from('reservations').update({ status }).eq('id', t(fd, 'id')).select('*').single();
+    // Confirming a reservation sends it to the tablet printer (printed_at empty = waiting to print).
+    const upd = (extra) => sb.from('reservations').update({ status, ...extra }).eq('id', t(fd, 'id')).select('*').single();
+    let { data: r, error } = await upd(status === 'confirmed' ? { printed_at: null } : {});
+    if (error?.code === '42703') ({ data: r, error } = await upd({})); // update_v9.sql not run yet
     must({ error });
     if (r.email && (status === 'confirmed' || status === 'declined')) {
       const s = await getSettings();
@@ -353,7 +356,10 @@ export async function saveReservation(a, b) {
     const status = RES_STATUSES.includes(t(fd, 'status')) ? t(fd, 'status') : 'confirmed';
     const row = { kind: t(fd, 'kind') === 'event' ? 'event' : 'table', name, phone, email: email || null, party_size: size, res_date: date, res_time: time, event_type: t(fd, 'event_type', 40) || null, notes: t(fd, 'notes', 500) || null, status };
     const id = t(fd, 'id');
-    const { data: r, error } = id ? await sb.from('reservations').update(row).eq('id', id).select('*').single() : await sb.from('reservations').insert(row).select('*').single();
+    const save = (x) => (id ? sb.from('reservations').update(x).eq('id', id).select('*').single() : sb.from('reservations').insert(x).select('*').single());
+    // A confirmed booking (new or changed) prints on the tablet.
+    let { data: r, error } = await save(status === 'confirmed' ? { ...row, printed_at: null } : row);
+    if (error?.code === '42703') ({ data: r, error } = await save(row));
     if (error) { console.error('[admin db]', error.message); throw new Error('Could not save the reservation. Please try again.'); }
     if (on(fd, 'notify') && email) {
       const s = await getSettings();
@@ -528,5 +534,31 @@ export async function cleanUploads(a, b) {
       }
     }
     return { ok: true, message: removed ? `Removed ${removed} unused ${removed === 1 ? 'file' : 'files'}.` : 'No unused files found.' };
+  });
+}
+
+// ---------- tablet printing ----------
+async function reprint(table, a, b) {
+  return run(a, b, async (fd) => {
+    const { sb } = await requireAdmin();
+    const id = t(fd, 'id');
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Nothing to print.');
+    must(await sb.from(table).update({ reprint: true }).eq('id', id), 'Run supabase/update_v9.sql in Supabase first.');
+    revalidatePath('/admin', 'layout');
+    return { ok: true, message: 'Sent to the printer. It prints within a few seconds if the tablet app is running.' };
+  });
+}
+export async function reprintOrder(a, b) { return reprint('orders', a, b); }
+export async function reprintReservation(a, b) { return reprint('reservations', a, b); }
+
+// The secret key the tablet app uses to fetch tickets. Making a new key stops any tablet that has the old one.
+export async function makePrintKey(a, b) {
+  return run(a, b, async () => {
+    const { sb } = await requireAdmin();
+    const { randomBytes } = await import('crypto');
+    const key = randomBytes(24).toString('base64url');
+    must(await sb.from('private_settings').upsert({ id: 1, print_key: key }), 'Run supabase/update_v8.sql and update_v9.sql in Supabase first.');
+    revalidatePath('/admin/settings');
+    return { ok: true, message: 'New printing key made. Enter it in the tablet app.' };
   });
 }

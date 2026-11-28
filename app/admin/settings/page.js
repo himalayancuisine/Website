@@ -6,7 +6,7 @@ import { getSettings } from '@/lib/settings';
 import { closedDays } from '@/lib/format';
 import PasswordForm from '@/components/PasswordForm';
 import ConfirmButton from '@/components/admin/ConfirmButton';
-import { saveSettings, cleanUploads, deleteOldRecords } from '../actions';
+import { saveSettings, cleanUploads, deleteOldRecords, makePrintKey } from '../actions';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const H = { fontSize: '1.4rem', margin: '2.25rem 0 1rem' };
@@ -14,7 +14,8 @@ const H = { fontSize: '1.4rem', margin: '2.25rem 0 1rem' };
 export default async function AdminSettings() {
   const { sb } = await requireAdmin();
   const s = await getSettings();
-  const priv = await sb.from('private_settings').select('alert_emails').eq('id', 1).maybeSingle();
+  const priv = await sb.from('private_settings').select('*').eq('id', 1).maybeSingle();
+  const printKey = priv.error ? '' : (priv.data?.print_key || '');
   const alerts = priv.error ? (s.hero3d?.alerts || '') : (priv.data?.alert_emails || '');
   const closed = closedDays(s.closed_days);
   return (
@@ -94,6 +95,14 @@ export default async function AdminSettings() {
         </div>
       </ActionForm>
       <div className="panel" id="password" style={{ maxWidth: 700, marginTop: '2.5rem' }}><PasswordForm heading="Change your password" /></div>
+      <div className="panel" id="printing" style={{ maxWidth: 700, marginTop: '2.5rem' }}>
+        <h2 style={{ fontSize: '1.5rem', marginBottom: '.5rem' }}>Tablet printing</h2>
+        <p className="muted">The Himalayan tablet app uses this key to fetch new orders and confirmed reservations and print them. Enter it once in the app under Printer settings. Keep it private: anyone with the key can see incoming orders.</p>
+        {printKey
+          ? <p><b>Printing key:</b> <code style={{ userSelect: 'all', wordBreak: 'break-all', background: 'var(--soft)', padding: '.2rem .4rem', borderRadius: 6 }}>{printKey}</code></p>
+          : <p className="muted"><b>No key yet.</b> {priv.error ? 'Run supabase/update_v9.sql in Supabase first.' : 'Make one below.'}</p>}
+        <ConfirmButton action={makePrintKey} label={printKey ? 'Make a new key' : 'Make a printing key'} confirmText={printKey ? 'Make a new key? The tablet will stop printing until you enter the new key in the app.' : ''} />
+      </div>
       <div className="panel" style={{ maxWidth: 700, marginTop: '2.5rem' }}>
         <h2 style={{ fontSize: '1.5rem', marginBottom: '.5rem' }}>Maintenance</h2>
         <p className="muted">Unused files: photos and videos you replaced or removed still take up storage. This removes the ones no page uses any more (files added in the last 24 hours are always kept).</p>
