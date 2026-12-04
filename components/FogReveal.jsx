@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { media } from '@/lib/media';
 
 // Restaurant photo behind heavy fog. The fog is made of soft blurred layers that slide apart
 // (left layer left, right layer right, a third one lifting up) while the photo sharpens.
@@ -32,7 +33,7 @@ export default function FogReveal({ src, alt = '' }) {
   }, []);
   return (
     <div ref={box} className="fog-frame">
-      <img src={src} alt={alt} loading="lazy" decoding="async" />
+      <img src={media(src, 1280)} alt={alt} loading="lazy" decoding="async" />
       <div className="fog-base" aria-hidden="true" />
       <div className="fog-layer fog-a" aria-hidden="true" />
       <div className="fog-layer fog-b" aria-hidden="true" />

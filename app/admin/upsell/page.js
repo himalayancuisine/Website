@@ -2,6 +2,7 @@ import ActionForm, { SubmitButton } from '@/components/ActionForm';
 import { requireAdmin } from '@/lib/auth';
 import { money } from '@/lib/format';
 import { saveUpsell } from '../actions';
+import { media } from '@/lib/media';
 
 export default async function AdminUpsell() {
   const { sb } = await requireAdmin();
@@ -38,7 +39,7 @@ export default async function AdminUpsell() {
                 {rows.map((i) => (
                   <label key={i.id} className={i.available ? '' : 'off'}>
                     <input type="checkbox" name="upsell" value={i.id} defaultChecked={!!i.upsell} />
-                    {i.image_url ? <img src={i.image_url} alt="" /> : <span className="ph" />}
+                    {i.image_url ? <img src={media(i.image_url, 160)} alt="" /> : <span className="ph" />}
                     <span><b>{i.name}</b><small>{price(i)}{!i.available ? ' · sold out' : ''}</small></span>
                   </label>
                 ))}

@@ -19,6 +19,7 @@ import { submitContact } from '@/app/actions';
 import { createClient } from '@/lib/supabase/server';
 import { getSettings } from '@/lib/settings';
 import { telHref, timeSlots, todayISO, addDays, stars } from '@/lib/format';
+import { media } from '@/lib/media';
 
 export async function generateMetadata() {
   const s = await getSettings();
@@ -81,7 +82,7 @@ export default async function Home() {
           </div>
         </div>
       } bg={<>
-        {heroVideo ? <HeroVideo src={s.hero_video_url} poster={s.hero_image_url} /> : heroImage ? <img className="hero-video" src={s.hero_image_url} alt="" /> : null}
+        {heroVideo ? <HeroVideo src={s.hero_video_url} poster={s.hero_image_url} /> : heroImage ? <img className="hero-video" src={media(s.hero_image_url, 1600)} alt="" /> : null}
         {(heroVideo || heroImage) && <div className="hero-shade" />}
       </>}>
         <div className="hero-main">

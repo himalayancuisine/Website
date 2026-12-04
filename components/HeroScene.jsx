@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef } from 'react';
 import { frame, layout, PHONE_COUNT } from '@/lib/scene';
+import { media } from '@/lib/media';
 
 // Home hero. Layers, back to front: background (video, photo or plain) > restaurant table image with a
 // transparent sky > dishes sliding across the table > headline and buttons > info strip.
@@ -63,7 +64,7 @@ export default function HeroScene({ items = [], shape = 'cutout', layer, bg, str
         {children}
         {layer && (
           <div className="scene-table" aria-hidden="true">
-            <img className="table-img" src={layer} alt="" fetchPriority="high" draggable="false" />
+            <img className="table-img" src={media(layer, 1600)} alt="" fetchPriority="high" draggable="false" />
             {pinned && (
               <div className="scene-3d">
                 <div className="scene-items" ref={row}>
@@ -71,7 +72,7 @@ export default function HeroScene({ items = [], shape = 'cutout', layer, bg, str
                     const f = frame(n.slot, 0);
                     return (
                       <div key={i} className={`food${shape === 'round' ? ' round' : ''}`} style={{ '--r': n.slot[0], '--s': n.slot[1], zIndex: 20 - Math.round(n.slot[0] * 10), transform: f.transform, opacity: f.opacity }}>
-                        <img src={n.url} alt="" draggable="false" decoding="async" loading={i < 4 ? 'eager' : 'lazy'} />
+                        <img src={media(n.url, 640)} alt="" draggable="false" decoding="async" loading={i < 4 ? 'eager' : 'lazy'} />
                       </div>
                     );
                   })}

@@ -1,13 +1,22 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { media } from '@/lib/media';
 
 // Muted looping background video that starts by itself, with a pause control.
 // Browsers only autoplay muted video, and React does not always put the `muted` attribute in the page,
 // so it is set here and play() is retried until the browser accepts it. The photo shows until the first frame.
+// To save data (and Supabase's monthly allowance) the video only loads on wide screens. Phones, "data saver" and
+// "reduce motion" show the photo instead.
 export default function HeroVideo({ src, poster }) {
   const ref = useRef(null);
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
+  const [wide, setWide] = useState(false);
+
+  useEffect(() => {
+    const ok = () => window.matchMedia('(min-width: 900px)').matches && !navigator.connection?.saveData && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setWide(ok());
+  }, []);
 
   useEffect(() => {
     const v = ref.current;
@@ -28,7 +37,7 @@ export default function HeroVideo({ src, poster }) {
     if (v.readyState >= 2) setReady(true);
     v.load(); go();
     return () => { off(); v.removeEventListener('playing', onPlay); v.removeEventListener('pause', onPause); v.removeEventListener('loadeddata', go); v.removeEventListener('canplay', go); document.removeEventListener('visibilitychange', vis); };
-  }, [src]);
+  }, [src, wide]);
 
   function toggle() {
     const v = ref.current;
@@ -37,11 +46,13 @@ export default function HeroVideo({ src, poster }) {
 
   return (
     <>
-      {poster && <img className="hero-video" src={poster} alt="" />}
-      <video ref={ref} className="hero-video" style={{ opacity: ready ? 1 : 0, transition: 'opacity .5s' }} src={src} poster={poster || undefined} autoPlay muted loop playsInline preload="auto" aria-hidden="true" disablePictureInPicture />
+      {poster && <img className="hero-video" src={media(poster, 1600)} alt="" fetchPriority="high" />}
+      {wide && <>
+      <video ref={ref} className="hero-video" style={{ opacity: ready ? 1 : 0, transition: 'opacity .5s' }} src={src} poster={media(poster, 1600) || undefined} autoPlay muted loop playsInline preload="auto" aria-hidden="true" disablePictureInPicture />
       <button type="button" className="video-toggle" onClick={toggle} aria-label={playing ? 'Pause background video' : 'Play background video'}>
         {playing ? 'Pause video' : 'Play video'}
       </button>
+      </>}
     </>
   );
 }

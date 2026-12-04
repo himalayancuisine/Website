@@ -7,6 +7,7 @@ import { getSettings } from '@/lib/settings';
 import SocialIcon from '@/components/SocialIcon';
 import { platformOf, guessPlatform } from '@/lib/socials';
 import { telHref } from '@/lib/format';
+import { media } from '@/lib/media';
 
 export async function generateMetadata() {
   const s = await getSettings();
@@ -44,8 +45,8 @@ export default async function Connect() {
   return (
     <div className="cc-page">
       <article className="cc">
-        <div className="cc-cover" style={c.cover_url ? { backgroundImage: `url(${c.cover_url})` } : undefined} />
-        <div className="cc-avatar">{c.logo_url ? <img src={c.logo_url} alt={name} /> : <span>{name.slice(0, 1)}</span>}</div>
+        <div className="cc-cover" style={c.cover_url ? { backgroundImage: `url(${media(c.cover_url, 1280)})` } : undefined} />
+        <div className="cc-avatar">{c.logo_url ? <img src={media(c.logo_url, 320)} alt={name} /> : <span>{name.slice(0, 1)}</span>}</div>
         <header className="cc-head">
           <h1>{name}</h1>
           {(c.tagline || 'Fresh Himalayan cooking') && <p className="cc-tag">{c.tagline || 'Fresh Himalayan cooking'}</p>}

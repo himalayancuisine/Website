@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { media } from '@/lib/media';
 
 // Photos are resized in the browser, then uploaded straight to Supabase Storage.
 // (Sending big files through the server fails on Vercel, which is what crashed the old menu form.)
@@ -55,7 +56,7 @@ export default function MediaUpload({ name, initial, label, bucket = 'site', kin
   return (
     <div className="field">
       {label && <label htmlFor={`m-${name}`}>{label}</label>}
-      {url && (isVideo ? <video src={url} muted loop playsInline autoPlay className="up-prev" /> : <img src={url} alt="" className="up-prev" />)}
+      {url && (isVideo ? <video src={url} muted loop playsInline autoPlay className="up-prev" /> : <img src={media(url, 640)} alt="" className="up-prev" />)}
       <input id={`m-${name}`} name={name} type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Upload below, or paste a link" />
       {typeName && <input type="hidden" name={typeName} value={isVideo ? 'video' : 'image'} />}
       <div className="row">

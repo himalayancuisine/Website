@@ -6,6 +6,7 @@ import { getSettings } from '@/lib/settings';
 import { pageMeta, oneLine } from '@/lib/site';
 import { restaurantLd, webPageLd, ldScript } from '@/lib/schema';
 import { telHref } from '@/lib/format';
+import { media } from '@/lib/media';
 
 const desc = (s) => `About Himalayan Nepalese & Indian Cuisine: a Nepali and Indian restaurant at ${oneLine(s.address)}. Our story, our food, hours and location.`;
 export async function generateMetadata() {
@@ -29,7 +30,7 @@ export default async function About() {
               {s.reservations_enabled && <Link href="/reservations" className="btn line">Make a Reservation</Link>}
             </div>
           </div>
-          <img className="about-photo" src={s.about_image_url || '/about-restaurant.jpg'} alt={`Inside ${s.business_name}, San Marcos, TX`} loading="eager" />
+          <img className="about-photo" src={media(s.about_image_url, 1280) || '/about-restaurant.jpg'} alt={`Inside ${s.business_name}, San Marcos, TX`} loading="eager" />
         </div>
       </section>
 

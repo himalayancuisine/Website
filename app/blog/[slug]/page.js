@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 import { dateLong } from '@/lib/format';
 import { site, abs, description, headings, faqs, readingMinutes, wordCount, SITE_NAME } from '@/lib/blog';
 import { ldScript } from '@/lib/schema';
+import { media } from '@/lib/media';
 
 async function load(slug) {
   const sb = await createClient();
@@ -80,7 +81,7 @@ export default async function Post({ params }) {
           <p className="art-meta">By {SITE_NAME}{p.published_at && <> &middot; <time dateTime={p.published_at}>{dateLong(p.published_at)}</time></>} &middot; {mins} min read</p>
           <ShareLinks url={url} title={p.title} text={description(p)} />
         </header>
-        {p.cover_url && <figure className="art-cover wrap"><img src={p.cover_url} alt={p.cover_alt || p.title} fetchPriority="high" /></figure>}
+        {p.cover_url && <figure className="art-cover wrap"><img src={media(p.cover_url, 1600)} alt={p.cover_alt || p.title} fetchPriority="high" /></figure>}
         <div className="wrap art-layout">
           {toc.length >= 3 && (
             <aside className="art-toc" aria-label="In this article">

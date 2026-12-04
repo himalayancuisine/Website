@@ -5,6 +5,7 @@ import MoveButtons from '@/components/admin/MoveButtons';
 import { requireAdmin } from '@/lib/auth';
 import { money } from '@/lib/format';
 import { saveCategory, deleteCategory, toggleAvailable, moveCategory, moveItem, duplicateItem } from '../actions';
+import { media } from '@/lib/media';
 
 export default async function AdminMenu() {
   const { sb } = await requireAdmin();
@@ -58,7 +59,7 @@ export default async function AdminMenu() {
               <details className="edit" key={i.id}>
                 <summary>
                   <span className="sum-main">
-                    {i.image_url ? <img className="thumb" src={i.image_url} alt="" /> : <span className="thumb" />}
+                    {i.image_url ? <img className="thumb" src={media(i.image_url, 160)} alt="" loading="lazy" /> : <span className="thumb" />}
                     <span><b>{i.name}</b>
                       {!i.available && <span className="chip-s red">Sold out</span>}
                       {i.vegetarian && <span className="chip-s">Veg</span>}

@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { media } from '@/lib/media';
 
 // Food images for the home page 3D scroll. Transparent PNG / WebP cut-outs look best.
 // Images are resized in the browser and saved as WebP so transparency is kept.
@@ -55,7 +56,7 @@ export default function FoodCutouts({ initial = [] }) {
         <ul className="food-list">
           {urls.map((u, i) => (
             <li key={u + i}>
-              <img src={u} alt={`Food image ${i + 1}`} />
+              <img src={media(u, 320)} alt={`Food image ${i + 1}`} />
               <div className="row" style={{ gap: '.25rem', justifyContent: 'center' }}>
                 <button type="button" className="icon-btn" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move earlier">&#8592;</button>
                 <button type="button" className="icon-btn" onClick={() => move(i, 1)} disabled={i === urls.length - 1} aria-label="Move later">&#8594;</button>

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Icon from './Icon';
+import { media } from '@/lib/media';
 
 const CATS = [['all', 'All'], ['food', 'Food'], ['restaurant', 'Restaurant'], ['events', 'Events']];
 
@@ -33,7 +34,7 @@ export default function GalleryGrid({ items, filters = true }) {
       <div className="gallery">
         {shown.map((it, i) => (
           <button key={it.id} className="g-item" onClick={() => setOpen(i)} aria-label={it.caption || `Open ${it.media_type} ${i + 1}`}>
-            {it.media_type === 'video' ? <><video src={it.url} muted playsInline preload="metadata" /><span className="g-play"><Icon name="play" size={18} /></span></> : <img src={it.url} alt={it.caption || ''} loading="lazy" />}
+            {it.media_type === 'video' ? <><video src={it.url} muted playsInline preload="metadata" /><span className="g-play"><Icon name="play" size={18} /></span></> : <img src={media(it.url, 640)} alt={it.caption || ''} loading="lazy" decoding="async" />}
             {it.caption && <span className="g-cap">{it.caption}</span>}
           </button>
         ))}
@@ -46,7 +47,7 @@ export default function GalleryGrid({ items, filters = true }) {
             <button className="lb-btn" style={{ right: '1rem', top: '50%' }} onClick={(e) => { e.stopPropagation(); setOpen((open + 1) % shown.length); }} aria-label="Next">&#8250;</button>
           </>}
           <figure onClick={(e) => e.stopPropagation()}>
-            {cur.media_type === 'video' ? <video src={cur.url} controls autoPlay playsInline /> : <img src={cur.url} alt={cur.caption || ''} />}
+            {cur.media_type === 'video' ? <video src={cur.url} controls autoPlay playsInline /> : <img src={media(cur.url, 1600)} alt={cur.caption || ''} />}
             {cur.caption && <figcaption>{cur.caption}</figcaption>}
           </figure>
         </div>
