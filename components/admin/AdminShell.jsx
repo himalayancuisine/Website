@@ -7,7 +7,7 @@ import SignOut from '../SignOut';
 import ActivityPing from './ActivityPing';
 
 const NAV = [
-  ['Overview', [['/admin', 'Dashboard', 'grid'], ['/admin/orders', 'Orders', 'bag'], ['/admin/reservations', 'Reservations', 'calendar'], ['/admin/messages', 'Inbox', 'inbox'], ['/admin/staff', 'Staff', 'users']]],
+  ['Overview', [['/admin', 'Dashboard', 'grid'], ['/admin/orders', 'Orders', 'bag'], ['/admin/reservations', 'Reservations', 'calendar'], ['/admin/messages', 'Inbox', 'inbox'], ['/admin/punch', 'Punch', 'clock'], ['/admin/staff', 'Staff', 'users']]],
   ['Website', [['/admin/menu', 'Menu', 'utensils'], ['/admin/promos', 'Promo codes', 'tag'], ['/admin/upsell', 'Checkout add-ons', 'plus'], ['/admin/gallery', 'Gallery', 'image'], ['/admin/buffet', 'Buffet', 'flame'], ['/admin/reviews', 'Testimonials', 'star'], ['/admin/blog', 'Blog', 'pen']]],
   ['Configuration', [['/admin/connect', 'Business card', 'card'], ['/admin/settings', 'Settings', 'gear']]],
 ];

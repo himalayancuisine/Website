@@ -1093,3 +1093,6 @@ fieldset.req > legend::after { content: ' *'; color: #c0392b; font-weight: 700; 
 .period-nav h2 { margin: 0; }
 .miss-row { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; padding: .6rem 0; border-top: 1px solid rgba(0,0,0,.08); }
 .miss-row .field { margin: 0; }
+.punch-card { margin: 1rem auto; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.punch-hours { width: 100%; margin-top: .6rem; min-height: 52px; justify-content: center; }
+.punch-me { max-width: 760px; margin: 0 auto; }
