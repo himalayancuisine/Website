@@ -20,6 +20,7 @@ object Alerts {
     const val CH_ALERTS = "alerts2"
     const val CH_PROBLEMS = "problems2"
     const val CH_WAITING = "waiting"
+    const val CH_STAFF = "staff"
     const val ID_SERVICE = 1
     const val ID_PROBLEM = 2
     const val ID_OFFLINE = 3
@@ -34,6 +35,10 @@ object Alerts {
         // The app plays its own loud sound, so this channel is silent but pops up on screen.
         nm.createNotificationChannel(NotificationChannel(CH_ALERTS, "New orders and reservations", NotificationManager.IMPORTANCE_HIGH).apply {
             setSound(null, null); enableVibration(true)
+        })
+        // Staff reminders: shown, but never counted on the app icon.
+        nm.createNotificationChannel(NotificationChannel(CH_STAFF, "Staff reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            setShowBadge(false); setSound(null, null)
         })
         nm.createNotificationChannel(NotificationChannel(CH_WAITING, "Still waiting for you", NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_PROBLEMS, "Printer and connection problems", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -57,6 +62,14 @@ object Alerts {
         nm.notify(ID_PROBLEM, Notification.Builder(ctx, CH_PROBLEMS).setSmallIcon(R.drawable.ic_stat_print)
             .setContentTitle("Printing problem").setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
             .setOnlyAlertOnce(true).setContentIntent(openApp(ctx)).build())
+    }
+
+    /** A reminder about staff punches. Not an order, so it does not ring and is not counted on the icon. */
+    fun staff(ctx: Context, id: String, text: String) {
+        ctx.getSystemService(NotificationManager::class.java).notify("staff$id".hashCode(),
+            Notification.Builder(ctx, CH_STAFF).setSmallIcon(R.drawable.ic_stat_print)
+                .setContentTitle("Missing staff punches").setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
+                .setContentIntent(openApp(ctx)).setAutoCancel(true).build())
     }
 
     /** Stays up while the website cannot be reached; pass null to remove it. */

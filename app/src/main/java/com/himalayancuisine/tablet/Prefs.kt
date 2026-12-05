@@ -31,6 +31,9 @@ class Prefs(context: Context) {
     var printReservations: Boolean
         get() = p.getBoolean("printReservations", true)
         set(v) = p.edit().putBoolean("printReservations", v).apply()
+    var printTimesheets: Boolean
+        get() = p.getBoolean("printTimesheets", true)
+        set(v) = p.edit().putBoolean("printTimesheets", v).apply()
     var sound: Boolean
         get() = p.getBoolean("sound", true)
         set(v) = p.edit().putBoolean("sound", v).apply()

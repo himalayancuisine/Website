@@ -61,13 +61,15 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.parseColor("#2B1810"))
             setPadding(dp(14), dp(4), dp(8), dp(4))
         }
-        status = TextView(this).apply { setTextColor(Color.WHITE); textSize = 14f; maxLines = 1 }
+        status = TextView(this).apply { setTextColor(Color.WHITE); textSize = 14f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
         bar.addView(status, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         fun barButton(label: String, onClick: () -> Unit) = Button(this).apply {
             text = label; isAllCaps = false; setTextColor(Color.parseColor("#2B1810")); typeface = Typeface.DEFAULT_BOLD
             setBackgroundColor(Color.parseColor("#FFD21A")); setPadding(dp(14), 0, dp(14), 0)
             setOnClickListener { onClick() }
         }
+        bar.addView(barButton("Punch") { web.loadUrl("${Prefs(this).siteUrl}/admin/punch") }, LinearLayout.LayoutParams(WRAP_CONTENT, dp(40)).apply { marginEnd = dp(8) })
+        bar.addView(barButton("Dashboard") { web.loadUrl("${Prefs(this).siteUrl}/admin") }, LinearLayout.LayoutParams(WRAP_CONTENT, dp(40)).apply { marginEnd = dp(8) })
         // Only shown while ringing. It takes the place of Reload, so the bar also fits a phone.
         silenceButton = barButton("Silence") { startService(Intent(this, PrintService::class.java).setAction(PrintService.ACTION_SILENCE)) }
         silenceButton.visibility = View.GONE

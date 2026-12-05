@@ -148,7 +148,17 @@ class PrintService : Service() {
                 if (seen.add(id)) fresh.add(id)
             }
         }
-        if (fresh.isNotEmpty()) p.alerted = seen
+        // Staff warnings (missing punches holding back the timesheet): one notification each, one short buzz,
+        // no ringing and not counted on the icon.
+        val staff = alerts?.optJSONArray("staff")
+        var staffNew = false
+        if (staff != null) for (i in 0 until staff.length()) {
+            val a = staff.getJSONObject(i)
+            val id = a.optString("id")
+            if (id.isNotEmpty() && seen.add(id)) { Alerts.staff(this, id, a.optString("label")); staffNew = true }
+        }
+        if (fresh.isNotEmpty() || staffNew) p.alerted = seen
+        if (staffNew && fresh.isEmpty() && p.sound) Alerts.buzz(this, 1)
         Badge.sync(this, waiting, fresh)
         ring(p, waiting.map { it.id }.toSet(), fresh.isNotEmpty())
 
@@ -163,7 +173,7 @@ class PrintService : Service() {
             val job = jobs.getJSONObject(i)
             val type = job.optString("type")
             val id = job.optString("id")
-            val wanted = (type == "order" && p.printOrders) || (type == "reservation" && p.printReservations)
+            val wanted = (type == "order" && p.printOrders) || (type == "reservation" && p.printReservations) || (type == "timesheet" && p.printTimesheets)
             if (!wanted) continue
             if (p.printerIp.isBlank()) { problem = "Add the printer address in Printer settings."; break }
             if (!printedAt.containsKey(id)) {

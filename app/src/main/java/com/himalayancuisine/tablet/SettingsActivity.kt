@@ -75,6 +75,7 @@ class SettingsActivity : Activity() {
         heading("What prints and sounds")
         val tOrders = toggle("Print new orders automatically", p.printOrders)
         val tRes = toggle("Print reservations when you confirm them", p.printReservations)
+        val tSheets = toggle("Print staff timesheets (15th and end of month)", p.printTimesheets)
         val tSound = toggle("Ring and vibrate for new orders and reservation requests", p.sound)
         val tRemind = toggle("Keep ringing until they are handled, or you tap Silence", p.remind)
 
@@ -85,7 +86,7 @@ class SettingsActivity : Activity() {
             p.printerPort = port.text.toString().toIntOrNull() ?: 9100
             p.orderCopies = copies.text.toString().toIntOrNull() ?: 1
             p.paperMm = paper.checkedRadioButtonId
-            p.printOrders = tOrders.isChecked; p.printReservations = tRes.isChecked; p.sound = tSound.isChecked; p.remind = tRemind.isChecked
+            p.printOrders = tOrders.isChecked; p.printReservations = tRes.isChecked; p.printTimesheets = tSheets.isChecked; p.sound = tSound.isChecked; p.remind = tRemind.isChecked
             return true
         }
 
@@ -133,6 +134,6 @@ class SettingsActivity : Activity() {
             } catch (e: Exception) { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
         }
         button("Back to the dashboard") { finish() }
-        col.addView(TextView(this).apply { text = "Himalayan Orders 1.5"; gravity = Gravity.CENTER; setTextColor(Color.GRAY); setPadding(0, dp(18), 0, 0) })
+        col.addView(TextView(this).apply { text = "Himalayan Orders 1.6"; gravity = Gravity.CENTER; setTextColor(Color.GRAY); setPadding(0, dp(18), 0, 0) })
     }
 }
