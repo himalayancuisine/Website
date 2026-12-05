@@ -1067,5 +1067,29 @@ fieldset.req > legend::after { content: ' *'; color: #c0392b; font-weight: 700; 
 .dish-opts li.hit { background: var(--gold); border-color: var(--gold); color: var(--espresso); }
 .dish-opts li.hit span { color: var(--espresso); }
 
-/* Short notice at the bottom of the screen, e.g. after "Print again". */
-.toast { position: fixed; left: 50%; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 1000; width: max-content; max-width: calc(100vw - 2rem); margin: 0; border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.2); font-weight: 700; cursor: pointer; }
+/* Staff clock (/clock): a big, simple PIN pad for the restaurant tablet */
+.clock-page { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 1.25rem; background: var(--espresso); }
+.clock-card { width: min(440px, 100%); background: var(--card); color: var(--fg); border-radius: 22px; padding: 1.5rem 1.5rem 1.25rem; box-shadow: 0 20px 60px rgba(0,0,0,.35); text-align: center; }
+.clock-card h1 { font-size: 1.4rem; margin: .25rem 0 1rem; }
+.clock-now b { display: block; font-size: 2.6rem; line-height: 1.1; color: var(--rust); font-variant-numeric: tabular-nums; }
+.clock-now span { color: var(--muted); font-size: .95rem; }
+.clock-dots { display: flex; justify-content: center; gap: .7rem; min-height: 22px; margin-bottom: 1rem; }
+.clock-dots i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--rust); }
+.clock-dots i.on { background: var(--rust); }
+.clock-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.clock-keys button { font: inherit; font-size: 1.7rem; font-weight: 700; min-height: 64px; border-radius: 14px; border: 1px solid var(--line); background: var(--soft); color: var(--fg); cursor: pointer; touch-action: manipulation; }
+.clock-keys button:active { background: var(--gold); }
+.clock-keys button.soft { font-size: 1.05rem; font-weight: 600; color: var(--muted); }
+.clock-go { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .9rem; }
+.clock-go .btn { min-height: 62px; font-size: 1.15rem; justify-content: center; }
+.clock-go .btn.in { background: var(--green); border-color: var(--green); color: #fff; }
+.clock-go .btn.out { background: var(--rust); border-color: var(--rust); color: #fff; }
+.clock-msg { min-height: 4.5rem; margin-top: .9rem; text-align: left; }
+.clock-msg .ok, .clock-msg .error { margin: 0; border-radius: 10px; font-size: 1.02rem; font-weight: 600; }
+.staff-shift > summary { font-size: .95rem; }
+.staff-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.staff-chips span { background: #e6f2ea; color: #17402a; border-radius: 999px; padding: .3rem .8rem; font-size: .9rem; font-weight: 600; }
+.period-nav { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-bottom: .75rem; }
+.period-nav h2 { margin: 0; }
+.miss-row { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; padding: .6rem 0; border-top: 1px solid rgba(0,0,0,.08); }
+.miss-row .field { margin: 0; }

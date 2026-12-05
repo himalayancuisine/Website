@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { orderTicket, reservationTicket } from '@/lib/ticket';
 import { todayISO } from '@/lib/format';
+import { staffPrintWork } from '@/lib/staff';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,15 +46,20 @@ export async function GET(req) {
   const orders = { data: uniq(ordersNew.data || [], ordersAgain.data || []) }, reservations = { data: uniq(resNew.data || [], resAgain.data || []) };
 
   const biz = { business_name: s?.business_name || 'Himalayan Nepalese & Indian Cuisine' };
+  // Staff timesheets: waiting ones are checked every time; whether a twice-monthly one is due only every 5 minutes.
+  let staff = { jobs: [], alerts: [] };
+  try { staff = await staffPrintWork(db, biz, { checkDue: new Date().getMinutes() % 5 === 0 }); } catch (e) { console.error('[print] timesheet', e?.message); }
   return json({
     now: new Date().toISOString(),
     jobs: [
       ...(orders.data || []).map((o) => ({ type: 'order', id: o.id, label: `Order #${o.order_number}`, blocks: orderTicket(o, biz) })),
       ...(reservations.data || []).map((r) => ({ type: 'reservation', id: r.id, label: `Reservation #${r.ref}`, blocks: reservationTicket(r, biz) })),
+      ...staff.jobs,
     ],
     alerts: {
       orders: (newOrders.data || []).map((o) => ({ id: o.id, label: `Order #${o.order_number} - ${o.customer_name}` })),
       reservations: (pending.data || []).map((r) => ({ id: r.id, label: `Reservation request #${r.ref} - ${r.name}` })),
+      staff: staff.alerts,
     },
   });
 }
@@ -63,7 +69,8 @@ export async function POST(req) {
   if (!(await authorised(req, db))) return json({ error: 'Wrong or missing printing key.' }, 401);
   let body = {};
   try { body = await req.json(); } catch {}
-  const table = body.type === 'order' ? 'orders' : body.type === 'reservation' ? 'reservations' : null;
+  const TABLES = { order: 'orders', reservation: 'reservations', timesheet: 'timesheet_prints' };
+  const table = Object.hasOwn(TABLES, String(body.type)) ? TABLES[body.type] : null;
   if (!table || !/^[0-9a-f-]{36}$/i.test(String(body.id || ''))) return json({ error: 'Bad request.' }, 400);
   // Marks it printed only if it was still waiting, so two tablets never both print it.
   const now = new Date().toISOString();
