@@ -3,12 +3,10 @@ import FoodCutouts from '@/components/admin/FoodCutouts';
 import MediaUpload from '@/components/admin/MediaUpload';
 import { requireAdmin } from '@/lib/auth';
 import { getSettings } from '@/lib/settings';
-import { closedDays } from '@/lib/format';
 import PasswordForm from '@/components/PasswordForm';
 import ConfirmButton from '@/components/admin/ConfirmButton';
 import { saveSettings, cleanUploads, deleteOldRecords, makePrintKey } from '../actions';
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const H = { fontSize: '1.4rem', margin: '2.25rem 0 1rem' };
 
 export default async function AdminSettings() {
@@ -17,7 +15,6 @@ export default async function AdminSettings() {
   const priv = await sb.from('private_settings').select('*').eq('id', 1).maybeSingle();
   const printKey = priv.error ? '' : (priv.data?.print_key || '');
   const alerts = priv.error ? (s.hero3d?.alerts || '') : (priv.data?.alert_emails || '');
-  const closed = closedDays(s.closed_days);
   return (
     <>
       <h1 style={{ marginBottom: '1rem' }}>Settings</h1>
@@ -71,14 +68,7 @@ export default async function AdminSettings() {
           <div className="field"><label htmlFor="email">Email shown on the website</label><input id="email" name="email" type="email" defaultValue={s.email} /></div>
           <div className="field"><label htmlFor="alerts">Send alerts to</label><input id="alerts" name="alerts" maxLength={400} defaultValue={alerts} placeholder="kitchen@gmail.com, owner@gmail.com" /><p className="hint">New orders, reservations, messages and feedback are emailed to these addresses (up to 5, separated by commas). Leave empty to use the email above. Use a real inbox here: an address that only forwards to the Gmail the website sends from will not show the email.</p></div>
           <div className="field"><label htmlFor="address">Address</label><textarea id="address" name="address" rows={2} defaultValue={s.address} /></div>
-          <div className="field"><label htmlFor="hours">Hours shown on the website</label><textarea id="hours" name="hours" rows={3} defaultValue={s.hours} /></div>
-          <div className="grid2">
-            <div className="field"><label htmlFor="open_time">Opens (for reservation times)</label><input id="open_time" name="open_time" type="time" defaultValue={s.open_time} /></div>
-            <div className="field"><label htmlFor="close_time">Closes</label><input id="close_time" name="close_time" type="time" defaultValue={s.close_time} /></div>
-          </div>
-          <div className="field"><label htmlFor="closed_dates">Closed on specific dates (holidays, private events)</label><input id="closed_dates" name="closed_dates" defaultValue={s.closed_dates} placeholder="2026-12-25, 2027-01-01" /><span className="hint">Format 2026-12-25, separated by commas. Guests cannot reserve on these dates.</span></div>
-          <div className="field"><span className="lbl">Closed on</span>
-            <div className="checks">{DAYS.map((d, i) => <label key={d}><input type="checkbox" name="closed" value={i} defaultChecked={closed.includes(i)} /> {d}</label>)}</div></div>
+          <p className="muted">Opening hours, breaks and holidays: <a href="/admin/hours">Hours</a>.</p>
 
           <h2 style={H}>Story</h2>
           <div className="field"><label htmlFor="story">Our story</label><textarea id="story" name="story" rows={5} defaultValue={s.story} /></div>

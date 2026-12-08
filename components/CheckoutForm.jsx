@@ -11,7 +11,7 @@ import { fillSaved, saveDetails, clearSaved } from '@/lib/saved';
 import { centralNow, orderingState, closedMessage } from '@/lib/hours';
 
 // Guest checkout only: details, pickup time, then an order summary with the promo code and totals.
-export default function CheckoutForm({ taxRate, accepting, phoneShown, hours, openTime, closeTime, closedDays, closedDates = '' }) {
+export default function CheckoutForm({ taxRate, accepting, phoneShown, schedule, pausedUntil = null }) {
   const { items, setQty, reprice, subtotal, ready, blocked } = useCart();
   const [error, setError] = useState(null);
   const [pending, start] = useTransition();
@@ -27,8 +27,7 @@ export default function CheckoutForm({ taxRate, accepting, phoneShown, hours, op
   useEffect(() => { setClock(centralNow()); const t = setInterval(() => setClock(centralNow()), 60000); return () => clearInterval(t); }, []);
   // Only details this guest chose to save on our site are filled in. No browser history is suggested.
   useEffect(() => { if (ready && items.length) setRemember(fillSaved({ name: 'name', phone: 'phone', email: 'email' })); }, [ready, items.length > 0]);
-  // Same rules as the server: no orders on closed days, holidays or after the last order time; before opening, "when we open".
-  const st = useMemo(() => (clock ? orderingState({ open: openTime, close: closeTime, closedDays, closedDates, now: clock }) : { mode: 'open', slots: [], openLabel: '' }), [clock, openTime, closeTime, closedDays, closedDates]);
+  const st = useMemo(() => (clock ? orderingState({ schedule, now: clock, pausedUntil }) : { mode: 'open', slots: [], openLabel: '' }), [clock, schedule, pausedUntil]);
   const slots = st.slots;
   const openNow = st.mode === 'open';
   useEffect(() => { if (slot && !slots.includes(slot)) setSlot(''); }, [slots, slot]);
@@ -71,7 +70,7 @@ export default function CheckoutForm({ taxRate, accepting, phoneShown, hours, op
       <h1>Your cart is empty</h1><p style={{ margin: '1rem auto 1.5rem' }}>Add a few dishes from the menu and come back to check out.</p><Link className="btn rust" href="/menu">Browse the menu</Link>
     </div>
   );
-  const can = accepting && !blocked && st.mode !== 'closed';
+  const can = accepting && !blocked && st.mode !== 'closed' && st.mode !== 'paused';
 
   return (
     <div className="wrap co">
@@ -82,8 +81,8 @@ export default function CheckoutForm({ taxRate, accepting, phoneShown, hours, op
         <form id="checkout-form" onSubmit={submit}>
           {blocked && <div className="error" role="alert">You cannot place an order as admin.</div>}
           {!accepting && <div className="error" role="alert">Online ordering is paused right now. Please call {phoneShown}.</div>}
-          {accepting && st.mode === 'closed' && <div className="error" role="alert">{closedMessage(st, phoneShown)}</div>}
-          {st.mode === 'before' && <div className="notice-box" role="status"><b>We open at {st.openLabel} today.</b> You can order now for pickup when we open, or choose a later time.</div>}
+          {accepting && (st.mode === 'closed' || st.mode === 'paused') && <div className="error" role="alert">{closedMessage(st, phoneShown)}</div>}
+          {accepting && st.mode === 'before' && <div className="notice-box" role="status"><b>The kitchen opens at {st.openLabel}.</b> Order now for pickup from {st.readyLabel}, or choose a later time.</div>}
           {error && <div className="error" role="alert">{error}</div>}
 
           <section className="co-card">
@@ -100,7 +99,7 @@ export default function CheckoutForm({ taxRate, accepting, phoneShown, hours, op
           <section className="co-card">
             <h2><span className="step">2</span>Pickup time</h2>
             <div className="radio-cards" role="radiogroup" aria-label="Pickup time">
-              <label className="radio-card"><input type="radio" name="when" checked={when === 'asap'} onChange={() => setWhen('asap')} /><span><b>{openNow ? 'As soon as possible' : 'When we open'}</b><small>{openNow ? 'Usually ready in about 20 minutes' : `Ready from ${st.openLabel}`}</small></span></label>
+              <label className="radio-card"><input type="radio" name="when" checked={when === 'asap'} onChange={() => setWhen('asap')} /><span><b>{openNow ? 'As soon as possible' : 'Earliest time'}</b><small>{openNow ? 'Usually ready in about 20 minutes' : `Ready at ${st.readyLabel}`}</small></span></label>
               <label className={`radio-card${slots.length ? '' : ' off'}`}><input type="radio" name="when" disabled={!slots.length} checked={when === 'later'} onChange={() => setWhen('later')} /><span><b>Choose a time</b><small>{slots.length ? 'Pick up later today' : 'No more times today'}</small></span></label>
             </div>
             {when === 'later' && slots.length > 0 && (

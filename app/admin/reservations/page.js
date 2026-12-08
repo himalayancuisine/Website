@@ -6,8 +6,9 @@ import DeleteButton from '@/components/admin/DeleteButton';
 import ConfirmButton from '@/components/admin/ConfirmButton';
 import { setReservationStatus, deleteReservation, reprintReservation } from '../actions';
 import { dateLong, timeLabel, telHref, todayISO, RES_STATUSES, RES_LABEL } from '@/lib/format';
+import { keyOf } from '@/lib/crm';
 
-const NEXT = { pending: [['confirmed', 'Confirm'], ['declined', 'Decline']], confirmed: [['completed', 'Mark completed'], ['cancelled', 'Cancel']] };
+const NEXT = { pending: [['confirmed', 'Confirm'], ['declined', 'Decline']], confirmed: [['completed', 'Mark completed'], ['cancelled', 'Cancel']], declined: [['pending', 'Reopen']], cancelled: [['confirmed', 'Reinstate']], completed: [['confirmed', 'Undo completed']] };
 const CHIP = { pending: 'new', confirmed: 'ready', completed: '', declined: 'cancelled', cancelled: 'cancelled' };
 
 export default async function AdminReservations({ searchParams }) {
@@ -34,7 +35,7 @@ export default async function AdminReservations({ searchParams }) {
       {list.map((r) => (
         <div className="order" key={r.id}>
           <div className="order-top">
-            <b>#{r.ref} &nbsp;{r.name} <span className="badge">{r.kind === 'event' ? 'Event' : 'Table'}</span></b>
+            <b>#{r.ref} &nbsp;<Link href={`/admin/customers/${r.phone_key || keyOf(r.phone)}`}>{r.name}</Link> <span className="badge">{r.kind === 'event' ? 'Event' : 'Table'}</span></b>
             <span className={`status ${CHIP[r.status]}`}>{RES_LABEL[r.status]}</span>
           </div>
           <div><b>{dateLong(r.res_date)} at {timeLabel(String(r.res_time).slice(0, 5))}</b> &nbsp; {r.party_size} {r.party_size === 1 ? 'guest' : 'guests'}{r.event_type ? ` (${r.event_type})` : ''}</div>
@@ -44,7 +45,7 @@ export default async function AdminReservations({ searchParams }) {
             {r.status === 'confirmed' && <ConfirmButton action={reprintReservation} id={r.id} label="Print again" inline />}
             {(NEXT[r.status] || []).map(([to, label]) => (
               <form action={setReservationStatus} key={to}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value={to} />
-                <button className={`btn sm ${to === 'confirmed' || to === 'completed' ? '' : 'line'}`}>{label}</button></form>
+                <button className={`btn sm ${(to === 'confirmed' && r.status === 'pending') || to === 'completed' || label === 'Reinstate' ? '' : 'line'}`}>{label}</button></form>
             ))}
           </div>
           <details className="edit"><summary>Edit or reschedule</summary><ReservationEditor r={r} /></details>

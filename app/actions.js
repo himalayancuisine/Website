@@ -6,7 +6,8 @@ import { createClient } from '@/lib/supabase/server';
 import { getSettings } from '@/lib/settings';
 import { sendEmail, sendToRestaurant, esc, isEmail } from '@/lib/email';
 import { requester, idKeys, allow } from '@/lib/limit';
-import { todayISO, nowHHMM, timeSlots, timeLabel, dateLong, closedDays } from '@/lib/format';
+import { todayISO, nowHHMM, timeLabel, dateLong } from '@/lib/format';
+import { readSchedule, reservationSlots } from '@/lib/schedule';
 
 const clean = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const okEmail = (e) => isEmail(e); // one plain address only, so it can never add extra recipients
@@ -114,9 +115,9 @@ export async function submitReservation(a, b) {
     if (kind === 'table' ? !(size >= 1 && size <= 12) : !(size >= 10 && size <= 300)) throw new Error(kind === 'table' ? 'Tables are for 1 to 12 guests. For larger groups choose Event.' : 'Events are for 10 to 300 guests.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Please choose a date.');
     if (date < todayISO()) throw new Error('Please choose today or a future date.');
-    if (closedDays(s.closed_days).includes(new Date(`${date}T12:00:00`).getDay())) throw new Error('We are closed that day. Please pick another date.');
-    if (String(s.closed_dates || '').split(/[\s,;]+/).includes(date)) throw new Error('We are closed on that date. Please pick another date.');
-    if (!timeSlots(s.open_time, s.close_time).includes(time)) throw new Error('Please choose one of the available times.');
+    const resSlots = reservationSlots(readSchedule(s), date);
+    if (!resSlots.length) throw new Error('We are closed that day. Please pick another date.');
+    if (!resSlots.includes(time)) throw new Error('Please choose one of the available times.');
     if (date === todayISO() && time <= nowHHMM()) throw new Error('That time has already passed today.');
     if (await limited('reserve', { email, phone })) throw new Error(BUSY);
 

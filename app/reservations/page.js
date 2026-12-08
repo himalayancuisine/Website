@@ -2,11 +2,12 @@ import PageHero from '@/components/PageHero';
 import Icon from '@/components/Icon';
 import BookingTabs from '@/components/BookingTabs';
 import ReservationForm from '@/components/ReservationForm';
+import { readSchedule } from '@/lib/schedule';
 import CateringForm from '@/components/CateringForm';
 import { getSettings } from '@/lib/settings';
 import { pageMeta } from '@/lib/site';
 import { restaurantLd, webPageLd, ldScript } from '@/lib/schema';
-import { telHref, timeSlots, todayISO, addDays } from '@/lib/format';
+import { telHref, todayISO, addDays } from '@/lib/format';
 
 const DESC = 'Make a reservation at Himalayan Nepalese & Indian Cuisine in San Marcos, TX. Book a table online, reserve space for an event, or request catering.';
 export const metadata = pageMeta({ title: 'Make a Reservation', description: DESC, path: '/reservations' });
@@ -31,7 +32,7 @@ export default async function Reservations() {
           </div>
           <BookingTabs
             reserve={s.reservations_enabled
-              ? <ReservationForm slots={timeSlots(s.open_time, s.close_time)} minDate={today} maxDate={addDays(today, 180)} />
+              ? <ReservationForm schedule={readSchedule(s)} minDate={today} maxDate={addDays(today, 180)} />
               : <div className="form-card"><h3>Online reservations are paused</h3><p className="muted">Please call <a href={telHref(s.phone)}>{s.phone}</a> and we will book you in.</p></div>}
             catering={s.catering_enabled
               ? <CateringForm minDate={today} />

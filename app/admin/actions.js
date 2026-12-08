@@ -5,7 +5,7 @@ import { requireAdmin } from '@/lib/auth';
 import { sendEmail, esc, isEmail } from '@/lib/email';
 import { getSettings } from '@/lib/settings';
 import { PLATFORMS } from '@/lib/socials';
-import { STATUSES, RES_STATUSES, BUFFET_GROUPS, buffetGroupFor, slugify, dateLong, timeLabel } from '@/lib/format';
+import { STATUSES, STATUS_LABEL, RES_STATUSES, BUFFET_GROUPS, buffetGroupFor, slugify, dateLong, timeLabel } from '@/lib/format';
 
 // Every action returns { ok } or { error }. Nothing here throws to the page, so a typo or a
 // database hiccup shows a message next to the form instead of crashing the site.
@@ -25,18 +25,14 @@ function parseOptions(text) {
   });
 }
 
-function closedDates(text) {
-  const list = text.split(/[\s,;]+/).filter(Boolean);
-  if (list.some((d) => !/^\d{4}-\d{2}-\d{2}$/.test(d))) throw new Error('Closed dates must look like 2026-12-25, separated by commas.');
-  return list.join(', ');
-}
-
 export async function setStatus(a, b) {
   return run(a, b, async (fd) => {
-    const { sb } = await requireAdmin();
+    const { sb, user } = await requireAdmin();
     const status = t(fd, 'status');
     if (!STATUSES.includes(status)) throw new Error('Unknown status.');
+    const prev = (await sb.from('orders').select('status').eq('id', t(fd, 'id')).maybeSingle()).data;
     must(await sb.from('orders').update({ status }).eq('id', t(fd, 'id')));
+    if (prev && prev.status !== status) await sb.from('order_events').insert({ order_id: t(fd, 'id'), action: 'status', detail: `${STATUS_LABEL[prev.status]} → ${STATUS_LABEL[status]}`, by_email: user?.email || null });
     revalidatePath('/admin', 'layout');
     return { ok: true };
   });
@@ -129,14 +125,11 @@ export async function saveSettings(a, b) {
     const url = (k) => { const v = t(fd, k, 600); if (v && !/^https?:\/\//.test(v)) throw new Error('Links must start with https://'); return v; };
     const row = {
       business_name: t(fd, 'business_name', 100) || 'Himalayan Nepalese & Indian Cuisine',
-      phone: t(fd, 'phone', 30), email: t(fd, 'email', 120), address: t(fd, 'address', 200), hours: t(fd, 'hours', 300),
-      open_time: t(fd, 'open_time', 5) || '12:00', close_time: t(fd, 'close_time', 5) || '21:00',
-      closed_days: fd.getAll('closed').join(','),
+      phone: t(fd, 'phone', 30), email: t(fd, 'email', 120), address: t(fd, 'address', 200),
       story: t(fd, 'story', 1500), philosophy: t(fd, 'philosophy', 800), about_image_url: url('about_image_url') || null, hero_image_url: url('hero_image_url') || null,
       hero_title: t(fd, 'hero_title', 80) || 'Himalayan flavors, made from scratch.', hero_subtitle: t(fd, 'hero_subtitle', 120),
       hero_video_url: url('hero_video_url') || null,
       instagram_url: url('instagram_url'), facebook_url: url('facebook_url'), google_review_url: url('google_review_url'), doordash_url: url('doordash_url'),
-      closed_dates: closedDates(t(fd, 'closed_dates', 600)),
       announcement: t(fd, 'announcement', 160), tax_rate: Number.isNaN(pct) ? 0.0825 : pct / 100,
       accepting_orders: on(fd, 'accepting_orders'), reservations_enabled: on(fd, 'reservations_enabled'), catering_enabled: on(fd, 'catering_enabled'),
     };
@@ -246,11 +239,13 @@ export async function setReservationStatus(a, b) {
     const status = t(fd, 'status');
     if (!RES_STATUSES.includes(status)) throw new Error('Unknown status.');
     // Confirming a reservation sends it to the tablet printer (printed_at empty = waiting to print).
+    const prev = (await sb.from('reservations').select('status').eq('id', t(fd, 'id')).maybeSingle()).data?.status;
+    const fresh = status === 'confirmed' && (prev === 'pending' || prev === 'cancelled');
     const upd = (extra) => sb.from('reservations').update({ status, ...extra }).eq('id', t(fd, 'id')).select('*').single();
-    let { data: r, error } = await upd(status === 'confirmed' ? { printed_at: null } : {});
+    let { data: r, error } = await upd(fresh ? { printed_at: null } : {});
     if (error?.code === '42703') ({ data: r, error } = await upd({})); // update_v9.sql not run yet
     must({ error });
-    if (r.email && (status === 'confirmed' || status === 'declined')) {
+    if (r.email && ((status === 'confirmed' && prev === 'pending') || (status === 'declined' && prev === 'pending'))) {
       const s = await getSettings();
       const when = `${dateLong(r.res_date)} at ${timeLabel(String(r.res_time).slice(0, 5))}`;
       await sendEmail({
@@ -545,7 +540,7 @@ async function reprint(table, a, b) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Nothing to print.');
     must(await sb.from(table).update({ reprint: true }).eq('id', id), 'Run supabase/update_v9.sql in Supabase first.');
     revalidatePath('/admin', 'layout');
-    return { ok: true, message: 'Sent to the tablet to print.' };
+    return { ok: true, message: 'Sent to the printer. It prints within a few seconds if the tablet app is running.' };
   });
 }
 export async function reprintOrder(a, b) { return reprint('orders', a, b); }

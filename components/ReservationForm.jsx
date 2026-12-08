@@ -3,12 +3,17 @@ import { useEffect, useState } from 'react';
 import { fillSaved } from '@/lib/saved';
 import ActionForm, { SubmitButton } from './ActionForm';
 import { submitReservation } from '@/app/actions';
-import { timeLabel } from '@/lib/format';
+import { timeLabel, nowHHMM } from '@/lib/format';
+import { reservationSlots } from '@/lib/schedule';
 
 const EVENT_TYPES = ['Birthday', 'Anniversary', 'Family gathering', 'Corporate event', 'Other'];
 
-export default function ReservationForm({ slots, minDate, maxDate, defaults }) {
+export default function ReservationForm({ schedule, minDate, maxDate, defaults }) {
   const [kind, setKind] = useState('table');
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
+  const slots = date ? reservationSlots(schedule, date).filter((t) => date !== minDate || t > nowHHMM()) : [];
+  useEffect(() => { if (time && !slots.includes(time)) setTime(''); }, [date]);
   useEffect(() => { fillSaved({ name: 'r-name', phone: 'r-phone', email: 'r-email' }); }, []);
   return (
     <ActionForm action={submitReservation} className="form-card" resetOnSuccess>
@@ -18,9 +23,9 @@ export default function ReservationForm({ slots, minDate, maxDate, defaults }) {
       </div>
       <p className="req-note"><b>*</b> Required</p>
       <div className="form-grid">
-        <div className="field"><label htmlFor="r-date">Date</label><input id="r-date" name="date" type="date" required min={minDate} max={maxDate} placeholder="Choose a date" /></div>
+        <div className="field"><label htmlFor="r-date">Date</label><input id="r-date" name="date" type="date" required min={minDate} max={maxDate} placeholder="Choose a date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         <div className="field"><label htmlFor="r-time">Time</label>
-          <select id="r-time" name="time" required defaultValue=""><option value="" disabled>Choose a time</option>{slots.map((t) => <option key={t} value={t}>{timeLabel(t)}</option>)}</select></div>
+          <select id="r-time" name="time" required value={time} onChange={(e) => setTime(e.target.value)} disabled={!date || !slots.length}><option value="" disabled>{!date ? 'Choose a date first' : slots.length ? 'Choose a time' : 'Closed that day'}</option>{slots.map((t) => <option key={t} value={t}>{timeLabel(t)}</option>)}</select></div>
         <div className="field"><label htmlFor="r-size">Guests</label>
           {kind === 'table'
             ? <select id="r-size" name="party_size" required defaultValue=""><option value="" disabled>Guests</option>{Array.from({ length: 12 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} {n === 1 ? 'guest' : 'guests'}</option>)}</select>

@@ -6,11 +6,12 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdmin } from '@/lib/auth';
 import { sendEmail, isEmail, emailEnabled, sendToRestaurant } from '@/lib/email';
 import { customerOrderEmail, adminOrderEmail } from '@/lib/orderEmail';
-import { digits, phoneKey, closedDays } from '@/lib/format';
+import { digits, phoneKey } from '@/lib/format';
 import { siteUrl } from '@/lib/site';
 import { priceLines, round2 } from '@/lib/cart';
 import { evaluatePromo, promoUses } from '@/lib/promo';
-import { orderingState, pickupText, closedMessage } from '@/lib/hours';
+import { orderingState, pickupText, closedMessage, centralNow } from '@/lib/hours';
+import { readSchedule, hoursLines } from '@/lib/schedule';
 import { requester, idKeys, allow } from '@/lib/limit';
 
 const NIL = '00000000-0000-0000-0000-000000000000';
@@ -54,15 +55,15 @@ export async function placeOrder(payload) {
     if (email && !isEmail(email)) return { error: 'That email address does not look right.' };
 
     const db = createAdminClient();
-    const COLS = 'accepting_orders, tax_rate, email, business_name, address, phone, hours, open_time, close_time, closed_days, closed_dates';
-    let { data: settings, error: sErr } = await db.from('settings').select(`${COLS}, hero3d`).eq('id', 1).single();
-    if (sErr) ({ data: settings } = await db.from('settings').select(COLS).eq('id', 1).single());
+    let { data: settings } = await db.from('settings').select('*').eq('id', 1).single();
     if (!settings?.accepting_orders) return { error: 'We are not taking online orders right now. Please call us.' };
 
     // Opening hours, holidays and the pickup time are checked here, not only in the browser.
-    const st = orderingState({ open: settings.open_time, close: settings.close_time, closedDays: closedDays(settings.closed_days), closedDates: settings.closed_dates });
+    const schedule = readSchedule(settings);
+    settings.hours = hoursLines(schedule, centralNow().iso).join('\n');
+    const st = orderingState({ schedule, pausedUntil: settings.orders_paused_until || null });
     const pick = pickupText(String(p?.pickup || 'asap'), st);
-    if (pick.error === 'closed') return { error: closedMessage(st, settings.phone) };
+    if (pick.error === 'closed' || pick.error === 'paused') return { error: closedMessage(st, settings.phone) };
     if (pick.error) return { error: pick.error };
 
     const priced = priceLines(await loadMenu(db, p?.items), p?.items);

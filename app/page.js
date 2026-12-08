@@ -11,6 +11,7 @@ import PostCard from '@/components/PostCard';
 import ReviewCards from '@/components/ReviewCards';
 import BookingTabs from '@/components/BookingTabs';
 import ReservationForm from '@/components/ReservationForm';
+import { readSchedule } from '@/lib/schedule';
 import CateringForm from '@/components/CateringForm';
 import ActionForm, { SubmitButton } from '@/components/ActionForm';
 import Icon from '@/components/Icon';
@@ -18,7 +19,7 @@ import InfoList, { MapEmbed, directionsUrl } from '@/components/InfoList';
 import { submitContact } from '@/app/actions';
 import { createClient } from '@/lib/supabase/server';
 import { getSettings } from '@/lib/settings';
-import { telHref, timeSlots, todayISO, addDays, stars } from '@/lib/format';
+import { telHref, todayISO, addDays, stars } from '@/lib/format';
 import { media } from '@/lib/media';
 
 export async function generateMetadata() {
@@ -76,7 +77,7 @@ export default async function Home() {
       <HeroScene items={h3.enabled === false ? [] : (h3.items || [])} shape={h3.shape} layer={h3.layer === false ? null : (h3.layer_url || DEFAULT_LAYER)} strip={
         <div className="info-strip">
           <div className="wrap">
-            <div><small>Hours</small>{s.hours.split('\n')[0]}</div>
+            <div><small>Hours</small>{s.hours.split('\n').map((l) => <span className="hours-line" key={l}>{l}</span>)}</div>
             <div><small>Address</small>{s.address.replace(/\n/g, ', ')}</div>
             <div className="strip-phone"><small>Phone</small><a className="num" href={telHref(s.phone)}>{s.phone}</a><a className="call-fab" href={telHref(s.phone)} aria-label={`Call ${s.phone}`}><Icon name="phone" size={22} /></a></div>
           </div>
@@ -141,7 +142,7 @@ export default async function Home() {
           </div>
           <BookingTabs
             reserve={s.reservations_enabled
-              ? <ReservationForm slots={timeSlots(s.open_time, s.close_time)} minDate={today} maxDate={addDays(today, 180)} />
+              ? <ReservationForm schedule={readSchedule(s)} minDate={today} maxDate={addDays(today, 180)} />
               : <div className="form-card"><h3>Online reservations are paused</h3><p className="muted">Please call <a href={telHref(s.phone)}>{s.phone}</a> and we will book you in.</p></div>}
             catering={s.catering_enabled
               ? <CateringForm minDate={today} />
